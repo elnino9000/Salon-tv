@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Wikimedia Commons seçkin resimlerinden seç
-        run: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json 500
+        run: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
       - name: Kaydet
         run: |
           git config user.name "salon-tv"
