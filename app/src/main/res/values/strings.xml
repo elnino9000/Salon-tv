@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Salon</string>
+    <string name="home_key_label">Salon: HOME tuşu</string>
+    <string name="home_key_desc">Kumandadaki HOME tuşuna basıldığında Salon ana ekranını açar. Başka hiçbir şeyi okumaz veya değiştirmez.</string>
+    <string name="dream_label">Salon saat</string>
+</resources>
