@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -106,10 +107,15 @@ private fun Hero(model: HomeModel, a: HomeActions, modifier: Modifier) {
 
     Box(modifier.background(Palette.bg)) {
         if (f != null) Backdrop(f)
-        // Okunurluk için alttan ve sağdan karartma
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.30f to Color.Transparent, 0.92f to Palette.bg)))
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.80f to Color.Transparent, 1f to Palette.panel)))
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Palette.bg.copy(alpha = 0.55f), 0.45f to Color.Transparent)))
+        // Okunurluk için alttan, soldan ve sağdan karartma: tek katmanda, fırçalar önbellekte
+        Box(
+            Modifier.fillMaxSize().drawWithCache {
+                val bottom = Brush.verticalGradient(0.30f to Color.Transparent, 0.92f to Palette.bg)
+                val right = Brush.horizontalGradient(0.80f to Color.Transparent, 1f to Palette.panel)
+                val left = Brush.horizontalGradient(0f to Palette.bg.copy(alpha = 0.55f), 0.45f to Color.Transparent)
+                onDrawBehind { drawRect(bottom); drawRect(right); drawRect(left) }
+            }
+        )
 
         Column(Modifier.align(Alignment.BottomStart).padding(start = SafeH, end = 28.dp, bottom = SafeV)) {
             if (f != null) Details(f, a)
@@ -161,7 +167,8 @@ private fun Details(f: Feature, a: HomeActions) {
     }
     Spacer(Modifier.height(8.dp))
     if (!yt && f.logo != null) {
-        HeroImage(f.logo, Modifier.height(64.dp).width(320.dp), alignment = Alignment.CenterStart)
+        // Logo kırpılmadan, kutuya sığdırılarak
+        HeroImage(f.logo, Modifier.height(72.dp).width(360.dp), alignment = Alignment.CenterStart, contentScale = ContentScale.Fit)
         Spacer(Modifier.height(2.dp))
         Text(f.title, fontFamily = Manrope, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color.White.copy(alpha = 0.9f), maxLines = 1)
     } else {
@@ -281,7 +288,11 @@ private fun SidePanel(model: HomeModel, a: HomeActions, firstApp: FocusRequester
                     label = "Salon ayarları", note = if (model.updateAvailable) "Güncelleme var" else null, moving = false,
                     modifier = if (apps.isEmpty()) Modifier.focusRequester(firstApp) else Modifier,
                     onClick = a.onSettings, onLongClick = null,
-                ) { Image(painterResource(R.mipmap.ic_launcher), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                ) {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF26262B)), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.mipmap.ic_launcher), null, Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)))
+                    }
+                }
             }
         }
     }
@@ -362,14 +373,15 @@ private fun AppRow(
             containerColor = Color.Transparent, contentColor = Palette.text,
             focusedContainerColor = Palette.red, focusedContentColor = Color.White,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+        // Büyüme animasyonu yok: gezinirken her satırda anında kırmızı, hiçbir animasyon hesaplanmaz
+        scale = ClickableSurfaceDefaults.scale(scale = 1f, focusedScale = 1f, pressedScale = 1f),
         border = ClickableSurfaceDefaults.border(
             border = if (moving) Border(BorderStroke(2.dp, Color.White), shape = shape) else Border.None,
             focusedBorder = if (moving) Border(BorderStroke(2.dp, Color.White), shape = shape) else Border.None,
         ),
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))) { icon() }
+            Box(Modifier.width(58.dp).height(33.dp).clip(RoundedCornerShape(6.dp))) { icon() }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(label, fontFamily = Manrope, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -384,17 +396,22 @@ private fun AppRow(
     }
 }
 
-/** Uygulamanın kendi simgesi; yoksa TV görseli; ayarlar uygulamasında dişli. */
+/**
+ * Uygulamanın TV için hazırladığı yatay logosu (banner, keskin ve tek tip); yoksa simgesi koyu bir kartın ortasında.
+ * Ayarlar uygulamasında dişli.
+ */
 @Composable
 private fun AppIcon(app: AppEntry) {
     val m = Modifier.fillMaxSize()
     when {
         app.pkg.contains("tv.settings") || app.pkg == "com.android.settings" ->
-            Box(m.background(Color(0xFF5A5A60)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Settings, null, tint = Color.White, modifier = Modifier.fillMaxSize(0.66f))
+            Box(m.background(Color(0xFF3A3A40)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Settings, null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
-        app.icon != null -> BitmapImage(app.icon, m)
         app.banner != null -> BitmapImage(app.banner, m)
-        else -> Box(m.background(Color(app.color)).clip(CircleShape))
+        app.icon != null -> Box(m.background(Color(0xFF26262B)), contentAlignment = Alignment.Center) {
+            BitmapImage(app.icon, Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)))
+        }
+        else -> Box(m.background(Color(app.color)))
     }
 }

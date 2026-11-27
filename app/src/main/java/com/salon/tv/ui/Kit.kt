@@ -43,9 +43,15 @@ private const val THUMB_H = 180
  * kısa bir geçişle (crossfade) önceki görselin üzerine yerleşir.
  */
 @Composable
-fun HeroImage(url: Any?, modifier: Modifier, fallback: Any? = null, alignment: Alignment = Alignment.Center) {
+fun HeroImage(
+    url: Any?,
+    modifier: Modifier,
+    fallback: Any? = null,
+    alignment: Alignment = Alignment.Center,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
     if (url == null) { Box(modifier); return }
-    if (url is ImageBitmap) { Image(url, null, modifier, contentScale = ContentScale.Crop, alignment = alignment); return }
+    if (url is ImageBitmap) { Image(url, null, modifier, contentScale = contentScale, alignment = alignment); return }
     val ctx = LocalContext.current
     val req = remember(url) {
         ImageRequest.Builder(ctx).data(url).size(HERO_W, HERO_H).memoryCacheKey("h:$url").crossfade(220).build()
@@ -56,7 +62,7 @@ fun HeroImage(url: Any?, modifier: Modifier, fallback: Any? = null, alignment: A
     }
     AsyncImage(
         model = req, contentDescription = null, modifier = modifier,
-        contentScale = ContentScale.Crop, alignment = alignment, error = error,
+        contentScale = contentScale, alignment = alignment, error = error,
     )
 }
 

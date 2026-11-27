@@ -145,6 +145,8 @@ install_salon() {
   S settings put system screen_off_timeout 1200000
   ok "Ekran koruyucu: Salon fotoğrafları, 20 dakika hareketsizlikte"
   S appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 && ok "Uygulama içinden güncelleme izni verildi"
+  say "› Salon tam hızda derleniyor (1-2 dakika sürebilir)…"
+  S cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 && ok "Salon tam hızda derlendi: geçişler akıcı"
   S am start -n "$PKG/.MainActivity" >/dev/null
 }
 

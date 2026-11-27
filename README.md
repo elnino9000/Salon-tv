@@ -19,7 +19,7 @@ Hobi projesi; olduğu gibi paylaşılır (MIT). Google, Netflix ya da YouTube il
 
 ![YouTube önerisi seçiliyken](docs/ana-ekran-youtube.png)
 
-**Sağda: siyah-kırmızı panel.** Saat ve tarih, hava durumu, dolar/euro/gram altın/BIST (30 sn'de bir), alt alta uygulamalar. OK'a basılı tutunca menü açılır: Taşı, Aç, Gizle, Uygulama bilgileri, Kaldır.
+**Sağda: siyah-kırmızı panel.** Saat ve tarih, hava durumu, dolar/euro/gram altın/BIST (30 sn'de bir), alt alta uygulamalar (uygulamanın TV logosuyla). HOME'a basınca ya da bir yerden dönünce seçim hep en üstteki uygulamaya gelir. OK'a basılı tutunca menü açılır: Taşı, Aç, Gizle, Uygulama bilgileri, Kaldır.
 
 **Fotoğraf ekran koruyucusu.** Kumandaya 20 dakika dokunulmazsa açılır. Wikimedia Commons "Seçkin resimler" arşivinden 2.000'den fazla yüksek çözünürlüklü fotoğraf gösterir: manzaralar, sanat eserleri, tarihten kareler, uzay, hayvanlar, mimari ve Türkiye. Seçki her hafta yenilenir. 4K ekranda 3840 px, diğerlerinde 1920 px fotoğraf kullanılır.
 
@@ -29,7 +29,8 @@ Hobi projesi; olduğu gibi paylaşılır (MIT). Google, Netflix ya da YouTube il
 
 ## Akıcılık
 
-- **R8:** sürüm, kod küçültme ve optimizasyonla (R8) derlenir.
+- **R8 ve önceden derleme:** sürüm R8 ile küçültülür; APK'daki temel profil (baseline profile) Salon'un kodunu ilk açılışta makine koduna çevirtir. Termux kurulumu (menü **1**) ayrıca `cmd package compile -m speed` ile tamamını tam hızda derler.
+- **Animasyonsuz liste:** uygulama satırları büyüme animasyonu kullanmaz; seçim anında kırmızıya döner.
 - **Önbellek:** öne çıkan görseller önceden indirilip belleğe alınır. Kumandayla gezinirken bekleme olmaz; büyük görsel ancak seçim 0,12 sn durunca değişir.
 - **Akıllı yenileme:** her veri kendi aralığıyla yenilenir (piyasa 30 sn, hava 10 dk, gündem 20 dk, Netflix 6 saat). Salon'a geri dönünce vakti gelmemiş hiçbir şey yeniden çekilmez.
 - **Uygulama listesi:** yalnızca bir uygulama kurulunca ya da kaldırılınca yeniden okunur.

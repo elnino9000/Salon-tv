@@ -50,10 +50,14 @@ object AppRepo {
                 continue
             }
             val full = ri.loadLabel(pm).toString()
+            // TV görseli (banner) ve simge, uygulamanın sunduğu en yüksek çözünürlükte: bulanık/pikselli görünmesin
             val banner = runCatching {
-                (ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm))?.toBitmap(320, 180)?.asImageBitmap()
+                (hiRes(pm, ai, ai.banner) ?: hiRes(pm, ai, ai.applicationInfo.banner) ?: ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm))
+                    ?.toBitmap(320, 180)?.asImageBitmap()
             }.getOrNull()
-            val iconBmp = runCatching { ri.loadIcon(pm).toBitmap(144, 144) }.getOrNull()
+            val iconBmp = runCatching {
+                (hiRes(pm, ai, ai.icon) ?: hiRes(pm, ai, ai.applicationInfo.icon) ?: ri.loadIcon(pm)).toBitmap(192, 192)
+            }.getOrNull()
             val bg = brandColor(ai.packageName)
                 ?: iconBmp?.let { runCatching { iconColor(Bitmap.createScaledBitmap(it, 32, 32, true)) }.getOrNull() }
                 ?: 0xFF4A5560.toInt()
@@ -74,6 +78,11 @@ object AppRepo {
         }
         out
     }
+
+    private fun hiRes(pm: android.content.pm.PackageManager, ai: android.content.pm.ActivityInfo, res: Int): android.graphics.drawable.Drawable? =
+        if (res == 0) null else runCatching {
+            pm.getResourcesForApplication(ai.applicationInfo).getDrawableForDensity(res, android.util.DisplayMetrics.DENSITY_XXXHIGH, null)
+        }.getOrNull()
 
     fun sort(apps: List<AppEntry>, store: Store): List<AppEntry> {
         val hidden = store.hidden

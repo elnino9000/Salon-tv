@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -43,7 +44,6 @@ import com.salon.tv.ui.HomeScreen
 import com.salon.tv.ui.PhoneDialog
 import com.salon.tv.ui.SalonTheme
 import com.salon.tv.ui.SettingsScreen
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -137,18 +137,32 @@ private fun SalonRoot(model: HomeModel, homeEvents: SharedFlow<Unit>) {
     // Telefon panelinden gelen değişiklikler
     LaunchedEffect(Unit) { PhonePanel.changes.collect { model.settingsChanged() } }
 
-    // HOME: ayarları/menüleri kapat, listenin başına dön
+    /** Odak her zaman listedeki en üstteki uygulamaya: liste başa sarılır, satır çizilene kadar birkaç kare denenir. */
+    suspend fun focusTop() {
+        runCatching { list.scrollToItem(0) }
+        repeat(20) {
+            withFrameNanos { }
+            if (runCatching { firstApp.requestFocus() }.isSuccess && list.firstVisibleItemIndex == 0) return
+        }
+    }
+
+    // HOME: ayarları/menüleri kapat, en üstteki uygulamaya dön
     LaunchedEffect(Unit) {
         homeEvents.collect {
             settingsOpen = false; menuFor = null; moving = null
-            runCatching { list.scrollToItem(0) }
-            delay(50)
-            runCatching { firstApp.requestFocus() }
+            focusTop()
         }
     }
+    // Açılışta, ayarlardan dönüşte ve başka uygulamadan Salon'a geri gelince
     val hasApps = model.apps.isNotEmpty()
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(hasApps, settingsOpen) {
-        if (hasApps && !settingsOpen) runCatching { firstApp.requestFocus() }
+        if (hasApps && !settingsOpen) focusTop()
+    }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!settingsOpen && menuFor == null && moving == null && model.apps.isNotEmpty()) focusTop()
+        }
     }
 
     BackHandler(enabled = true) { if (settingsOpen) settingsOpen = false }
