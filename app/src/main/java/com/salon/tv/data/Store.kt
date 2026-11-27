@@ -4,6 +4,14 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class ThemeName(val label: String) {
+    BORDO("Bordo"),
+    GECE("Gece mavisi"),
+    ORMAN("Orman yeşili");
+
+    fun next(): ThemeName = entries[(ordinal + 1) % entries.size]
+}
+
 enum class SortMode(val label: String) {
     MANUAL("Elle sıralanmış"),
     USAGE("En çok kullanılan"),
@@ -23,7 +31,7 @@ class Store(context: Context) {
     var city: String
         get() = p.getString("city", "İstanbul") ?: "İstanbul"
         set(v) {
-            p.edit().putString("city", v.trim()).remove("geo").apply()
+            p.edit().putString("city", v.trim()).remove("geo").remove("weatherCache").apply()
         }
 
     /** Şehrin koordinatları (geocoding sonucu önbelleği). */
@@ -71,6 +79,10 @@ class Store(context: Context) {
         get() = readList("hidden").toSet()
         set(v) = writeList("hidden", v.toList())
 
+    var theme: ThemeName
+        get() = runCatching { ThemeName.valueOf(p.getString("theme", "BORDO")!!) }.getOrDefault(ThemeName.BORDO)
+        set(v) = p.edit().putString("theme", v.name).apply()
+
     fun launchCount(key: String): Int = counts()[key] ?: 0
 
     fun recordLaunch(key: String) {
@@ -78,8 +90,34 @@ class Store(context: Context) {
         c[key] = (c[key] ?: 0) + 1
         val o = JSONObject()
         c.forEach { (k, n) -> o.put(k, n) }
-        p.edit().putString("counts", o.toString()).apply()
+        val log = (launchLog() + (key to System.currentTimeMillis())).takeLast(MAX_LOG)
+        val a = JSONArray(log.map { JSONArray(listOf(it.first, it.second)) })
+        p.edit().putString("counts", o.toString()).putString("log", a.toString()).apply()
     }
+
+    /** Son açılışlar: (uygulama, zaman). Öneri kartı için; cihazdan çıkmaz. */
+    fun launchLog(): List<Pair<String, Long>> = runCatching {
+        val a = JSONArray(p.getString("log", "[]"))
+        List(a.length()) { val e = a.getJSONArray(it); e.getString(0) to e.getLong(1) }
+    }.getOrDefault(emptyList())
+
+    // Açılışta anında göstermek için son veriler
+    var quotesCache: String
+        get() = p.getString("quotesCache", "") ?: ""
+        set(v) = p.edit().putString("quotesCache", v).apply()
+
+    var quotesAt: Long
+        get() = p.getLong("quotesAt", 0L)
+        set(v) = p.edit().putLong("quotesAt", v).apply()
+
+    var weatherCache: String
+        get() = p.getString("weatherCache", "") ?: ""
+        set(v) = p.edit().putString("weatherCache", v).apply()
+
+    /** Ekran koruyucu için kısa piyasa özeti. */
+    var lastMarketLine: String
+        get() = p.getString("marketLine", "") ?: ""
+        set(v) = p.edit().putString("marketLine", v).apply()
 
     /** Ekran koruyucu için son hava durumu özeti. */
     var lastWeatherLine: String
@@ -101,7 +139,9 @@ class Store(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_TICKERS = "XU100.IS,USDTRY=X,EURTRY=X,GRAM,BTC-USD"
+        const val DEFAULT_TICKERS = "USDTRY=X,EURTRY=X,GRAM,XU100.IS"
+        const val MAX_TICKERS = 6
+        private const val MAX_LOG = 400
     }
 }
 

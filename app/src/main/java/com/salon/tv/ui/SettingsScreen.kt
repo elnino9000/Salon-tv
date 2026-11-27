@@ -93,6 +93,11 @@ fun SettingsScreen(
 
             section("Ana ekran")
             item {
+                Row_("Tema", store.theme.label + "  ·  Değiştirmek için OK") {
+                    store.theme = store.theme.next(); changed()
+                }
+            }
+            item {
                 Row_("Piyasa kartları", onOff(store.showMarkets)) {
                     store.showMarkets = !store.showMarkets; changed()
                 }
@@ -170,10 +175,10 @@ fun SettingsScreen(
         Edit.TICKERS -> TextDialog(
             "Piyasa sembolleri",
             store.tickers.joinToString(", "),
-            "Virgülle ayır, en fazla 8. Yahoo Finance sembolleri: XU100.IS, THYAO.IS, USDTRY=X, EURTRY=X, " +
+            "Virgülle ayır, en fazla 6 (ilk 4'ü üstte). Yahoo Finance sembolleri: XU100.IS, THYAO.IS, USDTRY=X, EURTRY=X, " +
                 "GC=F (ons altın), GRAM (gram altın), BTC-USD, ^GSPC",
             onSave = {
-                store.tickers = it.split(',').map(String::trim).filter(String::isNotEmpty).take(8)
+                store.tickers = it.split(',').map(String::trim).filter(String::isNotEmpty).take(Store.MAX_TICKERS)
                 editing = null; changed()
             },
             onDismiss = { editing = null },

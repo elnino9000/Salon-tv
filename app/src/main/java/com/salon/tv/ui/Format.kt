@@ -12,7 +12,7 @@ val TR: Locale = Locale.forLanguageTag("tr-TR")
 fun price(v: Double): String {
     if (v.isNaN()) return "—"
     val digits = when {
-        abs(v) >= 10_000 -> 0
+        abs(v) >= 1_000 -> 0
         abs(v) >= 10 -> 2
         else -> 4
     }
@@ -27,7 +27,7 @@ fun percent(v: Double): String {
         minimumFractionDigits = 2
         maximumFractionDigits = 2
     }.format(abs(v))
-    return (if (v >= 0) "▲ %" else "▼ %") + s
+    return (if (v >= 0) "+%" else "−%") + s
 }
 
 fun clock(t: LocalDateTime, use24h: Boolean): String =

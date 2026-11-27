@@ -1,8 +1,18 @@
 package com.salon.tv.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,31 +20,29 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -45,7 +53,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,17 +64,24 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Text
 import com.salon.tv.data.AppEntry
+import com.salon.tv.data.MarketRepo
+import com.salon.tv.data.Precip
 import com.salon.tv.data.Quote
+import com.salon.tv.data.Suggest
 import com.salon.tv.data.Weather
 import com.salon.tv.data.WeatherRepo
-import kotlinx.coroutines.delay
+import java.time.Instant
 import java.time.LocalDateTime
-
-const val GRID_COLUMNS = 6
+import java.time.ZoneId
+import kotlin.math.sin
+import kotlin.random.Random
 
 class HomeState(
+    val now: LocalDateTime,      // dakika hassasiyetinde
     val apps: List<AppEntry>,
+    val pick: Suggest.Pick?,
     val quotes: List<Quote>,
+    val quotesAt: Long,
     val weather: Weather?,
     val weatherError: String?,
     val name: String,
@@ -77,7 +93,7 @@ class HomeState(
 @Composable
 fun HomeScreen(
     state: HomeState,
-    gridState: LazyGridState,
+    rowState: LazyListState,
     firstTile: FocusRequester,
     movingKey: String?,
     onLaunch: (AppEntry) -> Unit,
@@ -86,122 +102,105 @@ fun HomeScreen(
     onMoveDone: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF14202C), Palette.bg, Palette.bg)))
-    ) {
-        Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
-            Header(state)
-            if (state.showMarkets && state.quotes.isNotEmpty()) {
-                Spacer(Modifier.height(20.dp))
-                Markets(state.quotes)
+    val glow = Palette.glow
+    Box(Modifier.fillMaxSize().background(Palette.bg)) {
+        // Sağ alttaki büyük, sakin daire
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(glow, radius = size.height * 0.42f, center = Offset(size.width * 1.0f, size.height * 1.08f))
+        }
+        Column(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 24.dp, bottom = 18.dp)) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                LeftColumn(state, Modifier.width(290.dp).fillMaxHeight())
+                HeroCard(state.pick, Modifier.weight(1f).fillMaxHeight(), onLaunch)
+                if (state.showWeather) WeatherCard(state.weather, state.weatherError, state.now, Modifier.width(290.dp).fillMaxHeight())
             }
-            Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Uygulamalar", fontSize = 15.sp, color = Palette.dim, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.height(20.dp)) {
                 if (movingKey != null) {
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        "Yön tuşlarıyla taşı · OK ile bitir",
-                        fontSize = 14.sp,
-                        color = Palette.accent,
-                    )
+                    Text("◀ ▶ ile taşı · OK ile bitir", fontSize = 13.sp, color = Palette.accent, modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            AppGrid(state.apps, gridState, firstTile, movingKey, onLaunch, onMenu, onMove, onMoveDone, onSettings)
+            AppRow(state.apps, rowState, firstTile, movingKey, onLaunch, onMenu, onMove, onMoveDone, onSettings)
         }
     }
 }
 
-@Composable
-private fun Header(state: HomeState) {
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(1000L - System.currentTimeMillis() % 1000L)
-        }
-    }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            Text(greeting(now.hour, state.name), fontSize = 18.sp, color = Palette.accent)
-            Text(
-                clock(now, state.use24h),
-                fontSize = 76.sp,
-                fontWeight = FontWeight.Light,
-                color = Palette.text,
-                lineHeight = 80.sp,
-            )
-            Text(longDate(now), fontSize = 20.sp, color = Palette.dim)
-        }
-        if (state.showWeather) WeatherPanel(state.weather, state.weatherError, now)
-    }
-}
+// ---------------------------------------------------------------- Sol sütun
 
 @Composable
-private fun WeatherPanel(w: Weather?, error: String?, now: LocalDateTime) {
-    Column(horizontalAlignment = Alignment.End) {
-        if (w == null) {
-            Text(error ?: "Hava durumu yükleniyor…", fontSize = 15.sp, color = Palette.dim)
-            return
+private fun LeftColumn(state: HomeState, modifier: Modifier) {
+    Column(modifier) {
+        RollingText(
+            clock(state.now, state.use24h),
+            TextStyle(fontSize = 92.sp, fontFamily = FontFamily.Serif, color = Palette.accent, lineHeight = 96.sp),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+            if (state.name.isNotBlank()) {
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(Palette.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(state.name.take(1).uppercase(TR), fontSize = 14.sp, color = Color(0xFF3A2200), fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(greeting(state.now.hour, state.name), fontSize = 18.sp, color = Palette.text, maxLines = 1)
         }
-        val (icon, desc) = WeatherRepo.describe(w.code, w.isDay)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, fontSize = 44.sp)
-            Spacer(Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${w.temp}°", fontSize = 48.sp, color = Palette.text, fontWeight = FontWeight.Light, lineHeight = 50.sp)
-                Text("$desc · ${w.place}", fontSize = 15.sp, color = Palette.dim)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(longDate(state.now), fontSize = 13.sp, color = Palette.dim, modifier = Modifier.weight(1f))
+            if (state.showMarkets) {
+                val open = MarketRepo.bistOpen()
+                Text("●", fontSize = 10.sp, color = if (open) Palette.up else Palette.dim)
+                Spacer(Modifier.width(5.dp))
+                Text(if (open) "BIST açık" else "BIST kapalı", fontSize = 12.sp, color = Palette.dim)
             }
         }
-        Text("Hissedilen ${w.feels}° · Rüzgâr ${w.wind} km/s", fontSize = 13.sp, color = Palette.dim)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            w.days.take(3).forEach { d ->
-                val (di, _) = WeatherRepo.describe(d.code)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(dayName(d.date, now.toLocalDate()), fontSize = 12.sp, color = Palette.dim)
-                    Text("$di ${d.min}°/${d.max}°", fontSize = 14.sp, color = Palette.text)
-                    if (d.rainChance >= 30) Text("☂ %${d.rainChance}", fontSize = 11.sp, color = Color(0xFF7FB8FF))
+        if (state.showMarkets) {
+            // 4 ve altı sembolde büyük kutular (kanepeden okunur), fazlasında sıkı düzen
+            val big = state.quotes.size <= 4
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                state.quotes.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { TickerTile(it, big, Modifier.weight(1f)) }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(freshness(state.quotesAt, state.now), fontSize = 11.sp, color = Palette.dim)
         }
     }
 }
 
-@Composable
-private fun Markets(quotes: List<Quote>) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        quotes.take(6).forEach { q -> QuoteCard(q, Modifier.weight(1f)) }
-        // Az sembol varsa kartlar aşırı genişlemesin
-        repeat((4 - quotes.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
-    }
+private fun freshness(at: Long, now: LocalDateTime): String {
+    if (at == 0L) return "Piyasa verisi yükleniyor…"
+    val t = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDateTime()
+    val mins = java.time.Duration.between(t, now).toMinutes()
+    val hhmm = "%02d:%02d".format(t.hour, t.minute)
+    return if (mins > 10) "⚠ Bağlantı yok · $hhmm verisi" else "$hhmm itibarıyla · BIST ~15 dk gecikmeli"
 }
 
 @Composable
-private fun QuoteCard(q: Quote, modifier: Modifier) {
+private fun TickerTile(q: Quote, big: Boolean, modifier: Modifier) {
     val color = if (q.changePct >= 0) Palette.up else Palette.down
     Column(
         modifier
-            .background(Palette.card, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Palette.card)
+            .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 9.dp)
     ) {
-        Text(q.label, fontSize = 13.sp, color = Palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                price(q.price) + if (q.unit.isNotEmpty()) " ${q.unit}" else "",
-                fontSize = 19.sp,
-                color = Palette.text,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-            )
-        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(percent(q.changePct), fontSize = 12.sp, color = color)
-            Spacer(Modifier.width(8.dp))
-            Sparkline(q.points, color, Modifier.weight(1f).height(18.dp))
+            Text(q.label, fontSize = 12.sp, color = Palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(percent(q.changePct), fontSize = 12.sp, color = color, maxLines = 1)
+        }
+        if (big) {
+            Text(price(q.price), fontSize = 27.sp, color = Palette.text, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+            Sparkline(q.points, color, Modifier.fillMaxWidth().height(26.dp).padding(top = 4.dp, bottom = 2.dp))
+        } else {
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 2.dp)) {
+                Text(price(q.price), fontSize = 20.sp, color = Palette.text, maxLines = 1, modifier = Modifier.weight(1f))
+                Sparkline(q.points, color, Modifier.width(40.dp).height(20.dp).padding(bottom = 3.dp))
+            }
         }
     }
 }
@@ -221,15 +220,202 @@ private fun Sparkline(points: List<Double>, color: Color, modifier: Modifier) {
             val y = size.height - ((v - min) / range * size.height).toFloat()
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
-        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawCircle(color, 2.5.dp.toPx(), Offset(size.width, size.height - ((points.last() - min) / range * size.height).toFloat()))
+        drawPath(path, color, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Dakika değişince yalnızca değişen rakam aşağıdan kayarak gelir. */
+@Composable
+private fun RollingText(text: String, style: TextStyle) {
+    Row {
+        text.forEachIndexed { i, ch ->
+            AnimatedContent(
+                targetState = ch,
+                transitionSpec = {
+                    (slideInVertically(tween(450)) { it } + fadeIn(tween(450))) togetherWith
+                        (slideOutVertically(tween(450)) { -it } + fadeOut(tween(300)))
+                },
+                label = "digit$i",
+            ) { c -> Text(c.toString(), style = style) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Orta kart
+
+@Composable
+private fun HeroCard(pick: Suggest.Pick?, modifier: Modifier, onLaunch: (AppEntry) -> Unit) {
+    if (pick == null) {
+        Box(modifier.clip(RoundedCornerShape(28.dp)).background(Palette.card), contentAlignment = Alignment.Center) {
+            Text("Uygulamalar yükleniyor…", color = Palette.dim)
+        }
+        return
+    }
+    val app = pick.app
+    val bg = Color(app.color)
+    val fg = Color(app.textColor)
+    Card(
+        onClick = { onLaunch(app) },
+        modifier = modifier,
+        shape = CardDefaults.shape(RoundedCornerShape(28.dp)),
+        colors = CardDefaults.colors(containerColor = bg, focusedContainerColor = bg),
+        scale = CardDefaults.scale(focusedScale = 1.02f),
+        border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = RoundedCornerShape(28.dp))),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize()) {
+                val tint = if (fg == Color.White) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+                drawCircle(tint, radius = size.width * 0.36f, center = Offset(size.width * 0.98f, size.height * 0.06f))
+                drawCircle(tint, radius = size.width * 0.22f, center = Offset(0f, size.height))
+            }
+            Column(Modifier.fillMaxSize().padding(28.dp)) {
+                Text(
+                    pick.tagline,
+                    fontSize = 15.sp,
+                    color = Color(0xFF3A2200),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF8C670)).padding(horizontal = 14.dp, vertical = 5.dp),
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    app.fullLabel.let { if (it.length <= 12) it.uppercase(java.util.Locale.ROOT) else it },
+                    fontSize = if (app.fullLabel.length <= 12) 54.sp else 38.sp,
+                    fontWeight = FontWeight.Black,
+                    color = fg,
+                    maxLines = 2,
+                    lineHeight = 58.sp,
+                )
+                Text(pick.line, fontSize = 18.sp, color = fg.copy(alpha = 0.85f))
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape).background(if (fg == Color.White) Color.White else Color(0xFF1B1B1B)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("▶", fontSize = 14.sp, color = if (fg == Color.White) bg else Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text("OK ile aç", fontSize = 16.sp, color = fg, modifier = Modifier.weight(1f))
+                    if (pick.weekOpens > 0) {
+                        Text("Bu hafta ${pick.weekOpens} kez", fontSize = 14.sp, color = fg.copy(alpha = 0.8f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Hava durumu
+
+private fun skyColor(w: Weather?): Color {
+    if (w == null) return Color(0xFF3F5468)
+    return when {
+        !w.isDay -> Color(0xFF1F2B45)
+        WeatherRepo.precip(w.code) == Precip.SNOW -> Color(0xFF566C82)
+        WeatherRepo.precip(w.code) == Precip.RAIN -> Color(0xFF34495F)
+        w.code <= 1 -> Color(0xFF2E6CA6)
+        else -> Color(0xFF41566B)
     }
 }
 
 @Composable
-private fun AppGrid(
+private fun WeatherCard(w: Weather?, error: String?, now: LocalDateTime, modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(24.dp)).background(skyColor(w))) {
+        if (w == null) {
+            Text(
+                error ?: "Hava durumu yükleniyor…",
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 15.sp,
+                modifier = Modifier.align(Alignment.Center).padding(20.dp),
+            )
+            return@Box
+        }
+        PrecipOverlay(WeatherRepo.precip(w.code))
+        val white = Color.White
+        val soft = Color(0xFFD6E4F2)
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Text("Şimdi · ${w.place}", fontSize = 13.sp, color = soft, maxLines = 1)
+            val (icon, desc) = WeatherRepo.describe(w.code, w.isDay)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(icon, fontSize = 38.sp)
+                Spacer(Modifier.width(10.dp))
+                Text("${w.temp}°", fontSize = 54.sp, color = white, fontWeight = FontWeight.Light, lineHeight = 58.sp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(desc, fontSize = 15.sp, color = white, maxLines = 1)
+                    Text("Hissedilen ${w.feels}°", fontSize = 12.sp, color = soft)
+                }
+            }
+            Text("Nem %${w.humidity} · Rüzgâr ${w.wind} km/s", fontSize = 12.sp, color = soft)
+            WeatherRepo.nextRain(w, now)?.let { h ->
+                val (ri, _) = WeatherRepo.describe(h.code)
+                val whenTxt = if (!h.time.isAfter(now)) "Şu an" else "%02d:00 civarı".format(h.time.hour)
+                Text(
+                    "$ri $whenTxt yağış · %${h.rainChance}",
+                    fontSize = 12.sp,
+                    color = white,
+                    modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            // Önümüzdeki 12 saat, 2 saatte bir
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                w.hours.filter { it.time.isAfter(now) }.filterIndexed { i, _ -> i % 2 == 0 }.take(6).forEach { h ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("%02d".format(h.time.hour), fontSize = 11.sp, color = soft)
+                        Text(WeatherRepo.describe(h.code, h.time.hour in 7..18).first, fontSize = 16.sp)
+                        Text("${h.temp}°", fontSize = 13.sp, color = white)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.18f)))
+            Spacer(Modifier.height(8.dp))
+            w.days.take(3).forEach { d ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(dayName(d.date, now.toLocalDate()), fontSize = 14.sp, color = white, modifier = Modifier.weight(1f))
+                    if (d.rainChance >= 30) Text("☂ %${d.rainChance}  ", fontSize = 11.sp, color = soft)
+                    Text(WeatherRepo.describe(d.code).first, fontSize = 15.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${d.min}° / ${d.max}°", fontSize = 14.sp, color = white)
+                }
+            }
+        }
+    }
+}
+
+/** Yağmur çizgileri ya da kar taneleri; göz yormayacak kadar seyrek. */
+@Composable
+private fun PrecipOverlay(kind: Precip) {
+    if (kind == Precip.NONE) return
+    val drops = remember { List(32) { Triple(Random.nextFloat(), Random.nextFloat(), 0.7f + Random.nextFloat() * 0.6f) } }
+    val t by rememberInfiniteTransition(label = "precip").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(if (kind == Precip.SNOW) 9000 else 1800, easing = LinearEasing)), label = "t",
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        drops.forEach { (x, y0, speed) ->
+            val y = ((y0 + t * speed) % 1f) * size.height
+            if (kind == Precip.SNOW) {
+                val dx = sin(t * 6.28f + x * 10f) * 6.dp.toPx()
+                drawCircle(Color.White.copy(alpha = 0.4f), 2.2.dp.toPx(), Offset(x * size.width + dx, y))
+            } else {
+                drawLine(
+                    Color(0xFFBFD8F2).copy(alpha = 0.25f),
+                    Offset(x * size.width, y), Offset(x * size.width - 3.dp.toPx(), y + 13.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Uygulamalar
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun AppRow(
     apps: List<AppEntry>,
-    gridState: LazyGridState,
+    rowState: LazyListState,
     firstTile: FocusRequester,
     movingKey: String?,
     onLaunch: (AppEntry) -> Unit,
@@ -238,23 +424,20 @@ private fun AppGrid(
     onMoveDone: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(GRID_COLUMNS),
-        state = gridState,
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp, start = 4.dp, end = 4.dp),
+    LazyRow(
+        state = rowState,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .focusRestorer { firstTile }
             .onPreviewKeyEvent { e ->
-                // Taşıma kipi: yön tuşları kutuyu kaydırır, OK/Geri bitirir
+                // Taşıma kipi: sol/sağ kutuyu kaydırır, OK/Geri bitirir
                 val key = movingKey ?: return@onPreviewKeyEvent false
                 if (e.type == KeyEventType.KeyDown) {
                     when (e.key) {
                         Key.DirectionLeft -> onMove(key, -1)
                         Key.DirectionRight -> onMove(key, 1)
-                        Key.DirectionUp -> onMove(key, -GRID_COLUMNS)
-                        Key.DirectionDown -> onMove(key, GRID_COLUMNS)
                         Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Back -> onMoveDone()
                         else -> {}
                     }
@@ -263,8 +446,10 @@ private fun AppGrid(
             },
     ) {
         itemsIndexed(apps, key = { _, a -> a.key }) { i, app ->
-            AppTile(
-                app = app,
+            Pill(
+                text = app.label,
+                bg = Color(app.color),
+                fg = Color(app.textColor),
                 moving = app.key == movingKey,
                 modifier = if (i == 0) Modifier.focusRequester(firstTile) else Modifier,
                 onClick = { onLaunch(app) },
@@ -272,79 +457,45 @@ private fun AppGrid(
             )
         }
         item(key = "__settings") {
-            SettingsTile(
+            Pill(
+                text = "⚙ Ayarlar",
+                bg = Palette.cardHi,
+                fg = Palette.text,
+                moving = false,
                 modifier = if (apps.isEmpty()) Modifier.focusRequester(firstTile) else Modifier,
                 onClick = onSettings,
+                onLongClick = null,
             )
         }
     }
 }
 
 @Composable
-private fun tileBorder(moving: Boolean) = CardDefaults.border(
-    border = if (moving) Border(BorderStroke(2.dp, Palette.accent)) else Border.None,
-    focusedBorder = Border(BorderStroke(2.5.dp, if (moving) Palette.accent else Color.White)),
-)
-
-@Composable
-private fun AppTile(
-    app: AppEntry,
+private fun Pill(
+    text: String,
+    bg: Color,
+    fg: Color,
     moving: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
 ) {
-    var focused by remember { mutableStateOf(false) }
-    Column(modifier.onFocusChanged { focused = it.hasFocus }) {
-        Card(
-            onClick = onClick,
-            onLongClick = onLongClick,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            shape = CardDefaults.shape(RoundedCornerShape(12.dp)),
-            colors = CardDefaults.colors(containerColor = Palette.card, focusedContainerColor = Palette.cardHi),
-            scale = CardDefaults.scale(focusedScale = if (moving) 1.12f else 1.08f),
-            border = tileBorder(moving),
-        ) {
-            if (app.banner != null) {
-                Image(app.banner, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else {
-                Column(
-                    Modifier.fillMaxSize().padding(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    app.icon?.let { Image(it, null, Modifier.size(36.dp)) }
-                    Spacer(Modifier.height(4.dp))
-                    Text(app.label, fontSize = 12.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+    val shape = RoundedCornerShape(14.dp)
+    Card(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier.width(118.dp).height(52.dp),
+        shape = CardDefaults.shape(shape),
+        colors = CardDefaults.colors(containerColor = bg, focusedContainerColor = bg),
+        scale = CardDefaults.scale(focusedScale = if (moving) 1.16f else 1.1f),
+        border = CardDefaults.border(
+            border = if (moving) Border(BorderStroke(3.dp, Palette.accent), shape = shape) else Border.None,
+            focusedBorder = Border(BorderStroke(3.dp, if (moving) Palette.accent else Color.White), inset = 2.dp, shape = shape),
+        ),
+        glow = CardDefaults.glow(),
+    ) {
+        Box(Modifier.fillMaxSize().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(
-            app.label,
-            fontSize = 12.sp,
-            color = if (focused || moving) Palette.text else Palette.dim.copy(alpha = 0.7f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp, start = 2.dp),
-        )
-    }
-}
-
-@Composable
-private fun SettingsTile(modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            shape = CardDefaults.shape(RoundedCornerShape(12.dp)),
-            colors = CardDefaults.colors(containerColor = Palette.card, focusedContainerColor = Palette.cardHi),
-            scale = CardDefaults.scale(focusedScale = 1.08f),
-            border = tileBorder(false),
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("⚙", fontSize = 34.sp, color = Palette.text)
-            }
-        }
-        Text("Salon ayarları", fontSize = 12.sp, color = Palette.dim, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
     }
 }

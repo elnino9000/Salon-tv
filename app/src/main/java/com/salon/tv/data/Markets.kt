@@ -2,6 +2,7 @@ package com.salon.tv.data
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class Quote(
@@ -22,7 +23,7 @@ object MarketRepo {
     private const val OUNCE_GRAMS = 31.1035
 
     suspend fun loadAll(symbols: List<String>): List<Quote> = coroutineScope {
-        symbols.take(8).map { s -> async { runCatching { load(s) }.getOrNull() } }.mapNotNull { it.await() }
+        symbols.take(Store.MAX_TICKERS).map { s -> async { runCatching { load(s) }.getOrNull() } }.mapNotNull { it.await() }
     }
 
     private suspend fun load(symbol: String): Quote {
@@ -63,6 +64,28 @@ object MarketRepo {
             .map { optDouble(it, Double.NaN) }.firstOrNull { !it.isNaN() }
 
     private fun pct(now: Double, prev: Double) = if (prev == 0.0) 0.0 else (now - prev) / prev * 100
+
+    fun toJson(quotes: List<Quote>): String = JSONArray(quotes.map {
+        JSONObject().put("s", it.symbol).put("l", it.label).put("p", it.price).put("c", it.changePct)
+            .put("u", it.unit).put("pts", JSONArray(it.points))
+    }).toString()
+
+    fun fromJson(s: String): List<Quote> = runCatching {
+        val a = JSONArray(s)
+        List(a.length()) { i ->
+            val o = a.getJSONObject(i)
+            val pts = o.getJSONArray("pts")
+            Quote(o.getString("s"), o.getString("l"), o.getDouble("p"), o.getDouble("c"),
+                List(pts.length()) { pts.getDouble(it) }, o.getString("u"))
+        }
+    }.getOrDefault(emptyList())
+
+    /** BIST pay piyasası sürekli işlem: hafta içi 10:00–18:00 (İstanbul). Resmî tatiller hesaba katılmaz. */
+    fun bistOpen(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Istanbul"))): Boolean {
+        val wd = now.dayOfWeek.value <= 5
+        val m = now.hour * 60 + now.minute
+        return wd && m in (10 * 60)..(18 * 60 + 10)
+    }
 
     fun label(symbol: String): String = when (symbol.uppercase()) {
         "XU100.IS" -> "BIST 100"

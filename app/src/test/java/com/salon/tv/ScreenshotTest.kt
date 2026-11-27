@@ -1,0 +1,87 @@
+package com.salon.tv
+
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
+import com.android.resources.ScreenOrientation
+import com.salon.tv.data.AppEntry
+import com.salon.tv.data.Day
+import com.salon.tv.data.Hour
+import com.salon.tv.data.Quote
+import com.salon.tv.data.Suggest
+import com.salon.tv.data.ThemeName
+import com.salon.tv.data.Weather
+import com.salon.tv.ui.HomeScreen
+import com.salon.tv.ui.HomeState
+import com.salon.tv.ui.SalonTheme
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDateTime
+import kotlin.math.sin
+
+/** Ana ekranın 1080p TV'deki görüntüsü, örnek verilerle. Çıktı: app/src/test/snapshots/images */
+class ScreenshotTest {
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig(
+            screenWidth = 1920, screenHeight = 1080, xdpi = 320, ydpi = 320,
+            density = Density.XHIGH, orientation = ScreenOrientation.LANDSCAPE,
+        ),
+        theme = "android:Theme.DeviceDefault.NoActionBar",
+    )
+
+    private val now = LocalDateTime.of(2026, 11, 27, 20, 41)
+
+    private fun app(label: String, bg: Long, fg: Long = 0xFFFFFFFF) =
+        AppEntry("p.$label/a", "p.$label", "a", label, label, bg.toInt(), fg.toInt())
+
+    private val apps = listOf(
+        app("Netflix", 0xFFB20710), app("YouTube", 0xFFFFFFFF, 0xFFE0281E), app("TOD", 0xFFF0A030, 0xFF2B1600),
+        app("HBO Max", 0xFF6A3FE0), app("Prime", 0xFF1A8CE8), app("Kids", 0xFFFFD25C, 0xFFE0281E),
+        app("Disney+", 0xFF0C2A7A), app("Spotify", 0xFF1DB954, 0xFF0B0B0B), app("tabii", 0xFF12B5A6),
+    )
+
+    private fun pts(base: Double, up: Boolean) = List(70) { i ->
+        base * (1 + (if (up) 1 else -1) * i * 0.00012 + sin(i / 5.0) * 0.0015)
+    }
+
+    private val quotes = listOf(
+        Quote("USDTRY=X", "Dolar", 42.3184, 0.12, pts(42.27, true), "₺"),
+        Quote("EURTRY=X", "Euro", 49.0712, -0.31, pts(49.2, false), "₺"),
+        Quote("GRAM", "Gram altın", 5854.0, 1.62, pts(5760.0, true), "₺"),
+        Quote("XU100.IS", "BIST 100", 10743.0, 0.84, pts(10650.0, true), ""),
+    )
+
+    private val weather = Weather(
+        "İstanbul", 11, 9, 61, false, 18, 82,
+        hours = List(13) { Hour(now.withMinute(0).plusHours(it.toLong()), 11 - it / 3, if (it < 5) 61 else 3, if (it < 5) 70 else 20) },
+        days = listOf(
+            Day(now.toLocalDate(), 61, 14, 9, 80),
+            Day(now.toLocalDate().plusDays(1), 3, 16, 10, 20),
+            Day(now.toLocalDate().plusDays(2), 1, 17, 9, 0),
+        ),
+        fetchedAt = 0L,
+    )
+
+    private fun shot(theme: ThemeName) = paparazzi.snapshot(theme.name) {
+        SalonTheme(theme) {
+            HomeScreen(
+                HomeState(
+                    now = now, apps = apps,
+                    pick = Suggest.Pick(apps[0], "Cuma akşamı favorin", "Mısırlar hazırsa başlayalım", 4),
+                    quotes = quotes, quotesAt = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                    weather = weather, weatherError = null, name = "Deniz",
+                    use24h = true, showMarkets = true, showWeather = true,
+                ),
+                rememberLazyListState(), remember { FocusRequester() }, null,
+                {}, {}, { _, _ -> }, {}, {},
+            )
+        }
+    }
+
+    @Test fun bordo() = shot(ThemeName.BORDO)
+    @Test fun gece() = shot(ThemeName.GECE)
+}
