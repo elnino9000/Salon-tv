@@ -21,17 +21,17 @@ from datetime import datetime, timezone
 API = "https://commons.wikimedia.org/w/api.php"
 UA = "SalonTV/1.0 (open-source Android TV launcher; weekly screensaver list)"
 
+# anahtar: (görünen ad, kök kategoriler, tarama derinliği, en fazla alt kategori, en düşük en/boy oranı)
 CATEGORIES = {
-    "manzara": ("Manzaralar", ["Featured pictures of landscapes"]),
-    "sanat": ("Sanat eserleri", ["Featured pictures of paintings"]),
-    "tarih": ("Tarihten kareler", ["Featured pictures of history"]),
-    "uzay": ("Uzay", ["Featured pictures of astronomy"]),
-    "hayvan": ("Hayvanlar", ["Featured pictures of animals"]),
-    "mimari": ("Mimari", ["Featured pictures of architecture"]),
-    "turkiye": ("Türkiye", ["Featured pictures of Turkey"]),
+    "manzara": ("Manzaralar", ["Featured pictures of landscapes"], 2, 40, 1.25),
+    "sanat": ("Sanat eserleri", ["Featured pictures of paintings", "Featured pictures of art"], 4, 300, 1.15),
+    "tarih": ("Tarihten kareler", ["Featured pictures of history", "Featured historical images"], 4, 300, 1.2),
+    "uzay": ("Uzay", ["Featured pictures of astronomy", "Featured pictures of space"], 4, 200, 1.2),
+    "hayvan": ("Hayvanlar", ["Featured pictures of animals"], 2, 40, 1.25),
+    "mimari": ("Mimari", ["Featured pictures of architecture"], 2, 40, 1.25),
+    "turkiye": ("Türkiye", ["Featured pictures of Turkey", "Featured pictures of Istanbul"], 4, 200, 1.2),
 }
 MIN_WIDTH = 2400
-MIN_RATIO = 1.25  # en/boy: TV ekranına uyan yatay görseller
 PAUSE = 0.3
 
 
@@ -91,10 +91,11 @@ def files_under(root: str, depth: int = 2, max_cats: int = 40) -> list:
     return [f for f in files if re.search(r"\.jpe?g$", f, re.I)]
 
 
-def collect(cats: list, target: int) -> list:
+def collect(cats: list, target: int, depth: int, max_cats: int, ratio: float) -> list:
     pool = []
     for c in cats:
-        pool += files_under(c)
+        pool += files_under(c, depth, max_cats)
+    pool = list(dict.fromkeys(pool))
     random.shuffle(pool)
     print(f"  {len(pool)} aday", file=sys.stderr, flush=True)
     found = []
@@ -109,11 +110,11 @@ def collect(cats: list, target: int) -> list:
         for p in d.get("query", {}).get("pages", []):
             ii = (p.get("imageinfo") or [{}])[0]
             w, h = ii.get("width", 0), ii.get("height", 1)
-            if w < MIN_WIDTH or w / h < MIN_RATIO:
+            if w < MIN_WIDTH or w / h < ratio:
                 continue
             m = ii.get("extmetadata", {})
             found.append({
-                "u": ii["url"],
+                "u": ii["url"].split("?")[0],  # Wikimedia'nın eklediği takip parametreleri olmadan
                 "w": w,
                 "t": (text(m, "ObjectName") or title_from_file(p["title"]))[:120],
                 "a": text(m, "Artist")[:80],
@@ -128,8 +129,8 @@ def main() -> None:
     out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "source": "Wikimedia Commons — Featured pictures", "categories": {}}
     total = 0
-    for key, (label, cats) in CATEGORIES.items():
-        photos = collect(cats, target)
+    for key, (label, cats, depth, max_cats, ratio) in CATEGORIES.items():
+        photos = collect(cats, target, depth, max_cats, ratio)
         out["categories"][key] = {"label": label, "photos": photos}
         total += len(photos)
         print(f"{label}: {len(photos)}", file=sys.stderr, flush=True)
