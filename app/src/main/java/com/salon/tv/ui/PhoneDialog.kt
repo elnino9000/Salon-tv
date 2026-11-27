@@ -34,6 +34,7 @@ import androidx.tv.material3.Text
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import com.salon.tv.data.HomeKeyAddon
 
 fun qrBitmap(text: String, size: Int = 360): ImageBitmap {
     val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, mapOf(EncodeHintType.MARGIN to 1))
@@ -50,7 +51,7 @@ fun PhoneDialog(
     url: String?,
     pin: String,
     welcome: Boolean,
-    homeKeyOn: Boolean,
+    addon: HomeKeyAddon.State,
     onHomeKey: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -95,7 +96,7 @@ fun PhoneDialog(
                 Text("Telefon ve TV aynı Wi‑Fi'da olmalı. Sayfa yalnızca ev ağından açılır.", fontSize = 12.sp, color = Palette.dim)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!homeKeyOn) {
+                    if (addon == HomeKeyAddon.State.OFF) {
                         Button(onClick = onHomeKey, modifier = Modifier.focusRequester(first)) {
                             Text("HOME tuşunu Salon'a bağla")
                         }
@@ -104,11 +105,17 @@ fun PhoneDialog(
                         Button(onClick = onDismiss, modifier = Modifier.focusRequester(first)) { Text("Tamam") }
                     }
                 }
-                if (!homeKeyOn) {
-                    Text(
+                when (addon) {
+                    HomeKeyAddon.State.OFF -> Text(
                         "Açılan listede \"Salon: HOME tuşu\"nu bul ve aç. Böylece HOME'a basınca reklamlı Google TV ekranı yerine Salon gelir.",
                         fontSize = 12.sp, color = Palette.dim,
                     )
+                    HomeKeyAddon.State.NOT_INSTALLED -> Text(
+                        "HOME tuşunun Salon'u açması için telefon sayfasındaki \"HOME tuşu ve derin temizlik\" bölümünü izle. " +
+                            "O zamana kadar Salon'u Google TV'nin uygulamalar satırından açabilirsin.",
+                        fontSize = 12.sp, color = Palette.dim,
+                    )
+                    HomeKeyAddon.State.ON -> {}
                 }
             }
         }

@@ -23,7 +23,7 @@ object Updater {
         val version = o.getString("tag_name").removePrefix("v")
         val assets = o.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-            .firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
+            .firstOrNull { it.getString("name") == "Salon.apk" } ?: return null
         Release(version, apk.getString("browser_download_url"))
     }.getOrNull()
 

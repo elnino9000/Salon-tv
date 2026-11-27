@@ -35,7 +35,7 @@ import com.salon.tv.data.WeatherRepo
 import com.salon.tv.phone.PhonePanel
 import com.salon.tv.ui.ActionDialog
 import com.salon.tv.ui.PhoneDialog
-import com.salon.tv.ui.isServiceEnabled
+import com.salon.tv.data.HomeKeyAddon
 import com.salon.tv.ui.HomeScreen
 import com.salon.tv.ui.HomeState
 import com.salon.tv.ui.SalonTheme
@@ -238,7 +238,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
                 url = PhonePanel.url(),
                 pin = PhonePanel.pin(store),
                 welcome = true,
-                homeKeyOn = isServiceEnabled(ctx),
+                addon = HomeKeyAddon.state(ctx),
                 onHomeKey = {
                     store.welcomed = true; welcome = false
                     runCatching {

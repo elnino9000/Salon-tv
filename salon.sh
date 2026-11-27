@@ -15,7 +15,8 @@ set -uo pipefail
 
 REPO="${SALON_REPO:-elnino9000/Salon-tv}"
 PKG=com.salon.tv
-SERVICE="$PKG/$PKG.HomeKeyService"
+ADDON=com.salon.tv.homekey
+SERVICE="$ADDON/$ADDON.HomeKeyService"
 DREAM="$PKG/$PKG.ClockDream"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG="$DIR/salon-kaldirilanlar.txt"
@@ -111,19 +112,23 @@ connect() {
 
 installed() { S pm list packages | grep -qx "package:$1"; }
 
+fetch_apk() { # $1: dosya adı (Salon.apk / SalonHome.apk) → yerel yol
+  if [ -f "$DIR/$1" ]; then printf '%s' "$DIR/$1"; return; fi
+  local f; f="$(mktemp -d)/$1"
+  curl -fsSL -o "$f" "https://github.com/$REPO/releases/latest/download/$1" || return 1
+  printf '%s' "$f"
+}
+
 install_salon() {
-  local apk="${SALON_APK:-}"
-  # Betiğin yanında Salon.apk varsa onu kullan
-  [ -z "$apk" ] && [ -f "$DIR/Salon.apk" ] && apk="$DIR/Salon.apk"
-  if [ -z "$apk" ]; then
-    apk="$(mktemp -d)/Salon.apk"
-    say "› Son sürüm indiriliyor…"
-    curl -fsSL -o "$apk" "https://github.com/$REPO/releases/latest/download/Salon.apk" \
-      || { warn "İndirilemedi (github.com/$REPO)."; return; }
-  fi
+  local apk home
+  say "› Salon ve HOME tuşu eklentisi hazırlanıyor…"
+  apk="${SALON_APK:-$(fetch_apk Salon.apk)}" || { warn "İndirilemedi (github.com/$REPO)."; return; }
+  home="${SALON_HOME_APK:-$(fetch_apk SalonHome.apk)}" || { warn "Eklenti indirilemedi."; return; }
   say "› Kuruluyor…"
-  A install -r "$apk" >/dev/null || { warn "Kurulum başarısız."; return; }
+  A install -r "$apk" >/dev/null || { warn "Salon kurulamadı."; return; }
   ok "Salon kuruldu"
+  A install -r "$home" >/dev/null || { warn "HOME tuşu eklentisi kurulamadı."; return; }
+  ok "HOME tuşu eklentisi kuruldu"
   local cur new
   cur=$(S settings get secure enabled_accessibility_services)
   case "$cur" in
@@ -241,6 +246,7 @@ uninstall_salon() {
   if [ -z "$new" ]; then S settings delete secure enabled_accessibility_services >/dev/null
   else S settings put secure enabled_accessibility_services "$new"; fi
   S settings get secure screensaver_components | grep -q "$PKG" && S settings delete secure screensaver_components >/dev/null
+  A uninstall "$ADDON" >/dev/null 2>&1
   A uninstall "$PKG" >/dev/null 2>&1
   ok "Salon kaldırıldı, Google TV ana ekranı geri geldi"
 }

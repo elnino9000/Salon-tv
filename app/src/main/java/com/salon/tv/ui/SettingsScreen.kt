@@ -35,7 +35,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.Text
 import com.salon.tv.BuildConfig
-import com.salon.tv.HomeKeyService
+import com.salon.tv.data.HomeKeyAddon
 import com.salon.tv.data.AppEntry
 import com.salon.tv.data.MarketRepo
 import com.salon.tv.data.Store
@@ -96,7 +96,7 @@ fun SettingsScreen(
 
         // rev/resumes değişince bu blok yeniden okunur (ayarlar SharedPreferences'ta, state değil)
         key(rev, resumes) {
-        val serviceOn = isServiceEnabled(ctx)
+        val addon = HomeKeyAddon.state(ctx)
         val isDefault = isDefaultHome(ctx)
 
         LazyColumn(
@@ -202,8 +202,8 @@ fun SettingsScreen(
             item {
                 Text(
                     "Gizlenen uygulama ana ekrandan kalkar ama TV'de durur. Kaldırılan uygulama TV'den silinir. " +
-                        "Sistem uygulamaları TV'den silinemez; bilgi ekranından \"Devre dışı bırak\" ya da bilgisayardaki " +
-                        "salon betiğiyle (\"Gereksiz uygulamaları temizle\") kaldırılabilir.",
+                        "Sistem uygulamaları TV'den silinemez; bilgi ekranından \"Devre dışı bırak\" ya da telefon sayfasındaki " +
+                        "\"HOME tuşu ve derin temizlik\" adımlarıyla kaldırılabilir.",
                     fontSize = 13.sp,
                     color = Palette.dim,
                     modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
@@ -220,13 +220,16 @@ fun SettingsScreen(
             section("HOME tuşu")
             item {
                 Row_(
-                    "Erişilebilirlik hizmeti",
-                    if (serviceOn) "Açık · HOME tuşu Salon'u açıyor" else "Kapalı · Açmak için OK, sonra \"Salon: HOME tuşu\"",
-                ) { open(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
-            }
-            item {
-                Row_("HOME tuşunu yakala", onOff(store.homeKey)) {
-                    store.homeKey = !store.homeKey; changed()
+                    "HOME tuşu eklentisi",
+                    when (addon) {
+                        HomeKeyAddon.State.ON -> "Açık · HOME tuşu Salon'u açıyor"
+                        HomeKeyAddon.State.OFF -> "Kurulu ama kapalı · Açmak için OK, sonra \"Salon: HOME tuşu\""
+                        HomeKeyAddon.State.NOT_INSTALLED ->
+                            "Kurulu değil · Telefon sayfasındaki \"HOME tuşu ve derin temizlik\" adımlarıyla kurulur"
+                    },
+                ) {
+                    if (addon == HomeKeyAddon.State.NOT_INSTALLED) showPhone = true
+                    else open(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS)
                 }
             }
             item {
@@ -252,7 +255,7 @@ fun SettingsScreen(
             url = PhonePanel.url(),
             pin = PhonePanel.pin(store),
             welcome = false,
-            homeKeyOn = isServiceEnabled(ctx),
+            addon = HomeKeyAddon.state(ctx),
             onHomeKey = { showPhone = false; open(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) },
             onDismiss = { showPhone = false },
         )
@@ -337,12 +340,6 @@ private fun onOff(b: Boolean) = if (b) "Açık" else "Kapalı"
 private fun open(ctx: Context, action: String) {
     runCatching { ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         .recoverCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-}
-
-fun isServiceEnabled(ctx: Context): Boolean {
-    val me = ComponentName(ctx, HomeKeyService::class.java)
-    val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-    return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
 }
 
 fun isDefaultHome(ctx: Context): Boolean {

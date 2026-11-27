@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'homekey/**'
       - '*.gradle.kts'
       - 'gradle/**'
       - 'salon.sh'
@@ -31,6 +32,7 @@ jobs:
       - name: Dosyaları hazırla
         run: |
           cp app/build/outputs/apk/release/app-release.apk Salon.apk
+          cp homekey/build/outputs/apk/release/homekey-release.apk SalonHome.apk
           mkdir -p Salon-araclar && cp salon.sh salon.ps1 salon.bat Salon-araclar/
           zip -qr Salon-araclar.zip Salon-araclar
       - uses: actions/upload-artifact@v4
@@ -44,5 +46,6 @@ jobs:
           name: Salon 0.1.${{ github.run_number }}
           files: |
             Salon.apk
+            SalonHome.apk
             Salon-araclar.zip
           make_latest: true

@@ -12,6 +12,8 @@
 
     <!-- Android 11+ paket görünürlüğü: başlatılabilir tüm uygulamaları listeleyebilmek için -->
     <queries>
+        <!-- HOME tuşu eklentisi kurulu mu -->
+        <package android:name="com.salon.tv.homekey" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
@@ -59,19 +61,6 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Kumandadaki HOME tuşunu Salon'a yönlendirir (Google TV'nin kendi ana ekranını kapatmadan) -->
-        <service
-            android:name=".HomeKeyService"
-            android:exported="true"
-            android:label="@string/home_key_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/home_key_service" />
-        </service>
 
         <!-- Ekran koruyucu: ekranda yavaşça yer değiştiren saat -->
         <service

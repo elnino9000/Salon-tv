@@ -14,7 +14,8 @@ $ProgressPreference = "SilentlyContinue"
 
 $Repo = if ($env:SALON_REPO) { $env:SALON_REPO } else { "elnino9000/Salon-tv" }
 $Pkg = "com.salon.tv"
-$Service = "$Pkg/$Pkg.HomeKeyService"
+$Addon = "com.salon.tv.homekey"
+$Service = "$Addon/$Addon.HomeKeyService"
 $Dream = "$Pkg/$Pkg.ClockDream"
 $Dir = $PSScriptRoot
 $Log = Join-Path $Dir "salon-kaldirilanlar.txt"
@@ -116,20 +117,27 @@ function Connect($ip) {
 function Packages { return ((S pm list packages) -split "`n" | ForEach-Object { $_.Trim() -replace '^package:', '' }) }
 function Installed($p) { return (Packages) -contains $p }
 
+function Fetch-Apk($name) {
+  $local = Join-Path $Dir $name
+  if (Test-Path $local) { return $local }
+  $f = Join-Path $env:TEMP $name
+  Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/releases/latest/download/$name" -OutFile $f
+  return $f
+}
+
 function Install-Salon {
-  $apk = $env:SALON_APK
-  # Betiğin yanında Salon.apk varsa onu kullan
-  if (-not $apk -and (Test-Path (Join-Path $Dir "Salon.apk"))) { $apk = Join-Path $Dir "Salon.apk" }
-  if (-not $apk) {
-    $apk = Join-Path $env:TEMP "Salon.apk"
-    Write-Host "› Son sürüm indiriliyor…"
-    try { Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/releases/latest/download/Salon.apk" -OutFile $apk }
-    catch { Warn "İndirilemedi (github.com/$Repo)."; return }
-  }
+  Write-Host "› Salon ve HOME tuşu eklentisi hazırlanıyor…"
+  try {
+    $apk = if ($env:SALON_APK) { $env:SALON_APK } else { Fetch-Apk "Salon.apk" }
+    $homeApk = Fetch-Apk "SalonHome.apk"
+  } catch { Warn "İndirilemedi (github.com/$Repo)."; return }
   Write-Host "› Kuruluyor…"
   $r = A install -r $apk
-  if ($r -notmatch "Success") { Warn "Kurulum başarısız: $r"; return }
+  if ($r -notmatch "Success") { Warn "Salon kurulamadı: $r"; return }
   Ok "Salon kuruldu"
+  $r = A install -r $homeApk
+  if ($r -notmatch "Success") { Warn "HOME tuşu eklentisi kurulamadı: $r"; return }
+  Ok "HOME tuşu eklentisi kuruldu"
   $cur = S settings get secure enabled_accessibility_services
   if ($cur -like "*$Service*") { $new = $cur }
   elseif (-not $cur -or $cur -eq "null") { $new = $Service }
@@ -242,6 +250,7 @@ function Uninstall-Salon {
   if (-not $new) { S settings delete secure enabled_accessibility_services | Out-Null }
   else { S settings put secure enabled_accessibility_services $new | Out-Null }
   if ((S settings get secure screensaver_components) -like "*$Pkg*") { S settings delete secure screensaver_components | Out-Null }
+  A uninstall $Addon | Out-Null
   A uninstall $Pkg | Out-Null
   Ok "Salon kaldırıldı, Google TV ana ekranı geri geldi"
 }

@@ -61,9 +61,9 @@ Bilgisayar gerekmez. Telefon ve TV aynı Wi‑Fi'da olsun.
 
 **2. Telefonla bağla**
 1. Telefonun kamerasıyla QR kodu okut. Açılan sayfaya TV'deki 4 haneli **PIN**'i yaz.
-2. TV'deki **HOME tuşunu Salon'a bağla** düğmesine bas. Açılan listede **Salon: HOME tuşu**'nu bul ve aç.
+2. HOME tuşunun Salon'u açması için sayfadaki **HOME tuşu ve derin temizlik** bölümünü izle (aşağıda da anlatılıyor).
 
-Artık HOME'a basınca Google TV'nin reklamlı ekranı yerine Salon gelir.
+> **Neden ayrı?** HOME tuşunu yakalamak için erişilebilirlik hizmeti gerekir. Google Play Protect, böyle bir hizmet içeren uygulamaların Downloader gibi internet kaynaklarından kurulmasını engeller. Bu yüzden ana uygulama bu hizmeti içermez; hizmet küçük bir eklentide (`SalonHome.apk`) durur ve ADB ile kurulur.
 
 **Telefon sayfasından yapabileceklerin**
 - Ad, şehir, piyasa sembolleri ve tema ayarı.
@@ -74,9 +74,9 @@ Sayfa yalnızca ev ağından açılır ve her istekte PIN sorulur. Sayfayı tekr
 
 **Güncelleme.** Yeni sürüm çıkınca ana ekrandaki ⚙ kutusu **⬆ Güncelle** olur. OK'a basman yeterli.
 
-## İleri seviye: derin temizlik ve tamamen reklamsız mod
+## HOME tuşu, derin temizlik ve tamamen reklamsız mod
 
-Google TV'nin kendi sistem uygulamalarını silmek ve reklamlı ana ekranı tamamen kapatmak için **ADB** gerekir. Telefon ya da TV'deki bir uygulama bunu tek başına yapamaz. Bu kısım isteğe bağlı: Salon ve HOME tuşu, reklamlı ekranı zaten gizler.
+HOME tuşu eklentisini kurmak, Google TV'nin kendi sistem uygulamalarını silmek ve reklamlı ana ekranı tamamen kapatmak için **ADB** gerekir. Telefon sayfası bunun için hazır bir komut verir. Menüde **1** Salon'u ve HOME tuşu eklentisini kurar.
 
 **Android telefonla (bilgisayarsız)**
 1. TV'de: **Ayarlar › Sistem › Hakkında › Android TV OS derlemesi**'ne 7 kez bas. Sonra **Geliştirici seçenekleri**'nde **USB hata ayıklama**'yı ve varsa **Kablosuz hata ayıklama**'yı aç.
@@ -158,7 +158,7 @@ JDK 17 ve Android SDK gerekir.
 | `data/Updater.kt` | GitHub Releases'tan uygulama içi güncelleme |
 | `phone/PhonePanel.kt`, `assets/panel.html` | Telefondan yönetim paneli (ev ağında, PIN'li) |
 | `salon.sh`, `salon.ps1`, `salon.bat` | Wi‑Fi ile kurulum, temizlik, hızlandırma, reklamsız mod |
-| `HomeKeyService.kt` | HOME tuşunu yakalayan erişilebilirlik hizmeti |
+| `homekey/…/HomeKeyService.kt` | HOME tuşunu yakalayan erişilebilirlik hizmeti (ayrı eklenti, `SalonHome.apk`) |
 | `ClockDream.kt` | Ekran koruyucu |
 
 ## Lisans

@@ -63,10 +63,6 @@ class Store(context: Context) {
         get() = p.getBoolean("showWeather", true)
         set(v) = p.edit().putBoolean("showWeather", v).apply()
 
-    var homeKey: Boolean
-        get() = p.getBoolean("homeKey", true)
-        set(v) = p.edit().putBoolean("homeKey", v).apply()
-
     var sortMode: SortMode
         get() = runCatching { SortMode.valueOf(p.getString("sort", "MANUAL")!!) }.getOrDefault(SortMode.MANUAL)
         set(v) = p.edit().putString("sort", v.name).apply()
