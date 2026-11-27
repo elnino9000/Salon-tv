@@ -221,7 +221,11 @@ private fun WeatherTile(w: Weather?, error: String?, now: LocalDateTime, modifie
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(desc, fontSize = 14.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${w.place} · Hissedilen ${w.feels}°", fontSize = 11.sp, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val tomorrow = w.days.getOrNull(1)
+                    Text(
+                        listOfNotNull("Hissedilen ${w.feels}°", tomorrow?.let { "Yarın ${it.min}°/${it.max}°" }).joinToString(" · "),
+                        fontSize = 11.sp, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             WeatherRepo.nextRain(w, now)?.let { h ->
@@ -240,14 +244,6 @@ private fun WeatherTile(w: Weather?, error: String?, now: LocalDateTime, modifie
                         Text(WeatherRepo.describe(h.code, h.time.hour in 7..18).first, fontSize = 13.sp)
                         Text("${h.temp}°", fontSize = 12.sp, color = white)
                     }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                w.days.drop(1).take(3).forEach { d ->
-                    Text(
-                        "${dayName(d.date, now.toLocalDate()).take(3)} ${WeatherRepo.describe(d.code).first} ${d.min}°/${d.max}°",
-                        fontSize = 11.sp, color = white, maxLines = 1,
-                    )
                 }
             }
         }

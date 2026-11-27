@@ -175,7 +175,7 @@ fun YouTubeCard(
                     model = "https://i.ytimg.com/vi/${first.id}/hqdefault.jpg",
                     contentDescription = first.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF272727)),
+                    modifier = Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF272727)),
                 )
                 Text(
                     first.title, fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Medium,
@@ -240,7 +240,7 @@ fun NetflixCard(
             return@Column
         }
         FocusCard({ onTitle(featured) }, Modifier.fillMaxWidth(), radius = 10.dp) {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F1F1F))) {
+            Box(Modifier.fillMaxWidth().height(134.dp).padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1F1F1F))) {
                 AsyncImage(
                     model = featured.image, contentDescription = featured.title, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

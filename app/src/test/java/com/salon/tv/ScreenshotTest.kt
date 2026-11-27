@@ -40,24 +40,27 @@ class ScreenshotTest {
 
     private val now = LocalDateTime.of(2026, 11, 27, 20, 41)
 
-    /** Gerçek uygulama simgelerinin yerine: renkli yuvarlak kare + harf */
-    private fun icon(bg: Long, fg: Long, letter: String) = android.graphics.Bitmap.createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888).apply {
+    /** TV uygulamalarının yatay görsellerine (banner) benzer örnek: marka zemini + logo yazısı */
+    private fun banner(bg: Long, fg: Long, text: String) = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.ARGB_8888).apply {
         val c = android.graphics.Canvas(this)
-        val p = android.graphics.Paint().apply { isAntiAlias = true; color = bg.toInt() }
-        c.drawRoundRect(0f, 0f, 144f, 144f, 34f, 34f, p)
-        p.color = fg.toInt(); p.textSize = 78f; p.isFakeBoldText = true; p.textAlign = android.graphics.Paint.Align.CENTER
-        c.drawText(letter, 72f, 100f, p)
+        c.drawColor(bg.toInt())
+        val p = android.graphics.Paint().apply {
+            isAntiAlias = true; color = fg.toInt(); textSize = if (text.length > 8) 40f else 54f
+            typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD)
+            textAlign = android.graphics.Paint.Align.CENTER
+        }
+        c.drawText(text, 160f, 108f, p)
     }.asImageBitmap()
 
-    private fun app(label: String, bg: Long, fg: Long = 0xFFFFFFFF) =
+    private fun app(label: String, bg: Long, fg: Long = 0xFFFFFFFF, logo: String = label) =
         AppEntry(
             "p.$label/a", if (label == "Ayarlar") "com.android.tv.settings" else "p.$label", "a", label, label,
-            bg.toInt(), fg.toInt(), system = false, icon = icon(bg, fg, label.take(1)),
+            bg.toInt(), fg.toInt(), system = false, banner = banner(bg, fg, logo),
         )
 
     private val apps get() = listOf(
-        app("Ayarlar", 0xFF5F6B76), app("Netflix", 0xFFB20710), app("YouTube", 0xFFFFFFFF, 0xFFE0281E), app("TOD", 0xFFF0A030, 0xFF2B1600),
-        app("HBO Max", 0xFF6A3FE0), app("Prime", 0xFF1A8CE8), app("Kids", 0xFFFFD25C, 0xFFE0281E),
+        app("Netflix", 0xFF000000, 0xFFE50914, "NETFLIX"), app("YouTube", 0xFF0F0F0F, 0xFFFFFFFF, "▶ YouTube"), app("TOD", 0xFF1C1C3A, 0xFFF0A030),
+        app("HBO Max", 0xFF1A0B3D, 0xFFFFFFFF, "max"), app("Prime", 0xFF00050D, 0xFF1A98FF, "prime video"), app("Ayarlar", 0xFF5F6B76),
         app("Disney+", 0xFF0C2A7A), app("Spotify", 0xFF1DB954, 0xFF0B0B0B), app("tabii", 0xFF12B5A6),
     )
 

@@ -28,7 +28,8 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 - YouTube ya da Netflix kurulu değilse o kartın yerinde "şimdi ne açsam" önerisi görünür.
 
 **Alt sıra: uygulamalar**
-- Hepsi aynı sade zeminde, ortada uygulamanın kendi orijinal logosu ve adı; ayarlarda dişli. Renk yalnızca logolardan gelir.
+- Apple TV tarzı geniş yatay kutular: kutunun tamamı uygulamanın kendi TV görseli (logo); çerçeve ve yazı yok. Seçili olan büyür, gölgelenir, adı altında belirir; diğerleri hafif söner. Ayarlar gri zeminde dişli.
+- (Ekran görüntüsündeki logolar örnek; TV'de her uygulamanın kendi görseli görünür.)
 - OK'a basılı tutunca şu menü açılır: **Aç, Taşı, Gizle, Uygulama bilgileri, Kaldır**.
 - Sıralama elle, en çok kullanılana göre ya da A'dan Z'ye yapılabilir.
 

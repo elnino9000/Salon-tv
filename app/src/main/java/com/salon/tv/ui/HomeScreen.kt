@@ -27,6 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.tv.material3.Glow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -215,8 +223,8 @@ private fun AppRow(
 ) {
     LazyRow(
         state = rowState,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 10.dp),
         modifier = Modifier
             .fillMaxWidth()
             .focusRestorer { firstTile }
@@ -245,85 +253,101 @@ private fun AppRow(
         }
         item(key = "__settings") {
             Tile(
+                label = if (updateAvailable) "Güncelleme var" else "Salon ayarları",
                 moving = false,
                 modifier = if (apps.isEmpty()) Modifier.focusRequester(firstTile) else Modifier,
                 onClick = actions.onSettings,
                 onLongClick = null,
-                highlight = updateAvailable,
-            ) {
-                GearContent(if (updateAvailable) "Güncelle" else "Salon", if (updateAvailable) Palette.accent else Palette.text)
-            }
+            ) { GearArt(updateAvailable) }
         }
     }
 }
 
-private const val TILE_W = 116
-private const val TILE_H = 84
+private const val TILE_W = 164
+private const val TILE_H = 92 // 16:9, Android TV uygulama görseli oranı
 
-/** Tüm kutular aynı sade zeminde; renk yalnızca uygulamanın kendi logosundan gelir. */
+/**
+ * Apple TV / Google TV tarzı kutu: tamamı uygulamanın kendi görseli, çerçeve ve yazı yok.
+ * Seçili olan büyür, gölgelenir ve tam parlaklıkta görünür; adı altında belirir. Diğerleri hafif söner.
+ */
 @Composable
 private fun Tile(
+    label: String,
     moving: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
-    highlight: Boolean = false,
-    content: @Composable () -> Unit,
+    art: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Card(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier.width(TILE_W.dp).height(TILE_H.dp),
-        shape = CardDefaults.shape(shape),
-        colors = CardDefaults.colors(
-            containerColor = if (highlight) Palette.accent.copy(alpha = 0.22f) else Palette.card,
-            focusedContainerColor = Palette.cardHi,
-        ),
-        scale = CardDefaults.scale(focusedScale = if (moving) 1.14f else 1.1f),
-        border = CardDefaults.border(
-            border = if (moving) Border(BorderStroke(2.dp, Palette.accent), shape = shape)
-            else Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)), shape = shape),
-            focusedBorder = Border(BorderStroke(2.dp, if (moving) Palette.accent else Color.White.copy(alpha = 0.9f)), shape = shape),
-        ),
-        glow = CardDefaults.glow(),
-    ) { content() }
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier.width(TILE_W.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Card(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = Modifier
+                .width(TILE_W.dp)
+                .height(TILE_H.dp)
+                .onFocusChanged { focused = it.isFocused },
+            shape = CardDefaults.shape(shape),
+            colors = CardDefaults.colors(containerColor = Palette.card, focusedContainerColor = Palette.card),
+            scale = CardDefaults.scale(focusedScale = if (moving) 1.14f else 1.1f),
+            border = CardDefaults.border(
+                border = if (moving) Border(BorderStroke(2.dp, Palette.accent), shape = shape) else Border.None,
+                focusedBorder = if (moving) Border(BorderStroke(2.dp, Palette.accent), shape = shape) else Border.None,
+            ),
+            glow = CardDefaults.glow(focusedGlow = Glow(elevationColor = Color.Black, elevation = 18.dp)),
+        ) {
+            Box(Modifier.fillMaxSize().alpha(if (focused || moving) 1f else 0.72f)) { art() }
+        }
+        Text(
+            label,
+            fontSize = 13.sp,
+            color = Palette.text.copy(alpha = if (focused || moving) 0.95f else 0f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
 }
 
 @Composable
 private fun AppTile(app: AppEntry, moving: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
     val settingsApp = app.pkg.contains("tv.settings") || app.pkg == "com.android.settings"
-    Tile(moving, modifier, onClick, onLongClick) {
-        if (settingsApp) {
-            GearContent(app.label, Palette.text)
-        } else {
-            Column(
-                Modifier.fillMaxSize().padding(top = 12.dp, bottom = 8.dp, start = 6.dp, end = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
+    Tile(app.fullLabel, moving, modifier, onClick, onLongClick) {
+        when {
+            settingsApp -> GearArt(false)
+            // Uygulamanın TV için yüklediği orijinal yatay görsel (logo)
+            app.banner != null -> Image(app.banner, app.fullLabel, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            // Görseli yoksa: uygulamanın kendi simgesi, simgenin renginden hafif bir zemin üzerinde
+            else -> Box(
+                Modifier.fillMaxSize().background(
+                    Brush.linearGradient(listOf(Color(app.color).copy(alpha = 0.55f), Palette.card))
+                ),
+                contentAlignment = Alignment.Center,
             ) {
-                // Uygulamanın kendi (orijinal) simgesi
                 if (app.icon != null) {
-                    Image(app.icon, app.fullLabel, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+                    Image(app.icon, app.fullLabel, Modifier.size(56.dp))
                 } else {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Palette.cardHi), contentAlignment = Alignment.Center) {
-                        Text(app.label.take(1), fontSize = 18.sp, color = Palette.text, fontWeight = FontWeight.Bold)
-                    }
+                    Text(app.fullLabel, fontSize = 15.sp, color = Palette.text, fontWeight = FontWeight.Medium, maxLines = 2)
                 }
-                Text(app.label, fontSize = 12.sp, color = Palette.text.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
+/** Ayarlar: gri degrade üzerinde büyük dişli (Apple TV'deki ayarlar simgesi gibi). */
 @Composable
-private fun GearContent(label: String, fg: Color) {
-    Column(
-        Modifier.fillMaxSize().padding(top = 12.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+private fun GearArt(update: Boolean) {
+    Box(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF8E8E93), Color(0xFF48484A)))),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Filled.Settings, contentDescription = label, tint = fg, modifier = Modifier.size(36.dp))
-        Text(label, fontSize = 12.sp, color = fg.copy(alpha = 0.85f), maxLines = 1)
+        Icon(Icons.Filled.Settings, contentDescription = null, tint = Color(0xFFF2F2F7), modifier = Modifier.size(50.dp))
+        if (update) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(8.dp).size(12.dp).clip(CircleShape).background(Palette.accent)
+            )
+        }
     }
 }
