@@ -1,0 +1,28 @@
+name: Ekran koruyucu fotoğrafları
+on:
+  schedule:
+    # Haftada bir yeni seçki (pazartesi gecesi)
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ekran-koruyucu
+  cancel-in-progress: false
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wikimedia Commons seçkin resimlerinden seç
+        run: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json 500
+      - name: Kaydet
+        run: |
+          git config user.name "salon-tv"
+          git config user.email "salon-tv@users.noreply.github.com"
+          git add veri/ekran-koruyucu.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Ekran koruyucu: yeni haftalık seçki"
+          git pull -q --rebase origin main
+          git push

@@ -1,0 +1,173 @@
+package com.salon.tv.photo
+
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import coil.imageLoader
+import coil.request.ImageRequest
+import com.salon.tv.R
+import com.salon.tv.data.Store
+import com.salon.tv.ui.clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import kotlin.random.Random
+
+/**
+ * Tam ekran fotoğraf gösterisi (hem Salon'un kendi boşta ekranı hem sistem ekran koruyucusu kullanır).
+ * İki katman arasında yumuşak geçiş, yavaş yakınlaşma; altta başlık ve kaynak, köşede saat ve hava.
+ */
+class PhotoShowView(context: Context) : FrameLayout(context) {
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val handler = Handler(Looper.getMainLooper())
+    private val layers = arrayOf(ImageView(context), ImageView(context))
+    private var front = 0
+    private val title = TextView(context)
+    private val credit = TextView(context)
+    private val time = TextView(context)
+    private val weather = TextView(context)
+    private val store = Store(context)
+    private var photos: List<Photo> = emptyList()
+    private val recent = ArrayDeque<String>()
+    private var running = false
+
+    init {
+        setBackgroundColor(Color.BLACK)
+        layers.forEach {
+            it.scaleType = ImageView.ScaleType.CENTER_CROP
+            it.alpha = 0f
+            addView(it, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
+        // Yazılar okunur olsun diye altta hafif karartma
+        addView(View(context).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0x99000000.toInt(), 0x00000000))
+        }, LayoutParams(MATCH_PARENT, dp(200), Gravity.BOTTOM))
+
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.outfit) }.getOrNull() ?: Typeface.DEFAULT
+        fun style(t: TextView, size: Float, alpha: Float) {
+            t.typeface = font; t.textSize = size; t.setTextColor(Color.WHITE); t.alpha = alpha
+            t.setShadowLayer(12f, 0f, 2f, 0x99000000.toInt()); t.maxLines = 1
+            t.ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        style(title, 17f, 0.95f); style(credit, 12f, 0.75f); style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(title); addView(credit)
+        }, LayoutParams(dp(640), WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(40), 0, 0, dp(30)) })
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+            addView(weather, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { setMargins(0, 0, dp(14), dp(8)) })
+            addView(time)
+        }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(40), dp(24)) })
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    fun start() {
+        if (running) return
+        running = true
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        tickClock()
+        scope.launch {
+            photos = Photos.list(context)
+            if (photos.isEmpty()) {
+                title.text = "Fotoğraflar yüklenemedi"
+                credit.text = "İnternet bağlantısını kontrol et"
+            } else next()
+        }
+    }
+
+    fun stop() {
+        running = false
+        handler.removeCallbacksAndMessages(null)
+        scope.cancel()
+    }
+
+    private fun tickClock() {
+        if (!running) return
+        time.text = clock(LocalDateTime.now(), store.use24h)
+        weather.text = store.lastWeatherLine.substringBefore(" ·")
+        handler.postDelayed(::tickClock, 15_000)
+    }
+
+    private fun pick(): Photo {
+        // Son 40 fotoğraf tekrar etmez; kategoriler eşit şansla
+        val byCat = photos.groupBy { it.category }
+        repeat(20) {
+            val list = byCat.values.random()
+            val p = list[Random.nextInt(list.size)]
+            if (p.url !in recent) return p
+        }
+        return photos.random()
+    }
+
+    private fun next() {
+        if (!running) return
+        val p = pick()
+        recent.addLast(p.url); if (recent.size > 40) recent.removeFirst()
+        val back = layers[1 - front]
+        val req = ImageRequest.Builder(context)
+            .data(Photos.sized(p, maxOf(resources.displayMetrics.widthPixels, display?.mode?.physicalWidth ?: 0)))
+            .target(
+                onSuccess = { d ->
+                    back.setImageDrawable(d)
+                    show(back, p)
+                },
+                onError = { handler.postDelayed(::next, 3_000) },
+            )
+            .build()
+        context.imageLoader.enqueue(req)
+    }
+
+    private fun show(back: ImageView, p: Photo) {
+        val old = layers[front]
+        front = 1 - front
+        back.scaleX = 1f; back.scaleY = 1f; back.translationX = 0f
+        val dir = if (Random.nextBoolean()) 1 else -1
+        AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(back, View.ALPHA, 0f, 1f).setDuration(2_000),
+                ObjectAnimator.ofFloat(old, View.ALPHA, old.alpha, 0f).setDuration(2_000),
+            )
+            start()
+        }
+        // Ken Burns: yavaş yakınlaşma ve hafif kayma
+        AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(back, View.SCALE_X, 1f, 1.08f),
+                ObjectAnimator.ofFloat(back, View.SCALE_Y, 1f, 1.08f),
+                ObjectAnimator.ofFloat(back, View.TRANSLATION_X, 0f, dir * dp(24).toFloat()),
+            )
+            duration = SHOW_MS + 4_000
+            interpolator = LinearInterpolator()
+            start()
+        }
+        title.text = p.title
+        credit.text = listOf(p.category, p.author, "Wikimedia Commons" + if (p.license.isNotEmpty()) " · ${p.license}" else "")
+            .filter { it.isNotBlank() }.joinToString("  ·  ")
+        handler.postDelayed(::next, SHOW_MS)
+    }
+
+    companion object {
+        const val SHOW_MS = 40_000L
+    }
+}

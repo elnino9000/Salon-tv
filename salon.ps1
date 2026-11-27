@@ -16,7 +16,7 @@ $Repo = if ($env:SALON_REPO) { $env:SALON_REPO } else { "elnino9000/Salon-tv" }
 $Pkg = "com.salon.tv"
 $Addon = "com.salon.tv.homekey"
 $Service = "$Addon/$Addon.HomeKeyService"
-$Dream = "$Pkg/$Pkg.ClockDream"
+$Dream = "$Pkg/$Pkg.photo.PhotoDream"
 $Dir = $PSScriptRoot
 $Log = Join-Path $Dir "salon-kaldirilanlar.txt"
 $script:Adb = ""
@@ -147,7 +147,9 @@ function Install-Salon {
   Ok "HOME tuşu artık Salon'u açıyor"
   S settings put secure screensaver_components $Dream | Out-Null
   S settings put secure screensaver_enabled 1 | Out-Null
-  Ok "Ekran koruyucu: Salon saat"
+  S settings put secure screensaver_activate_on_sleep 1 | Out-Null
+  S settings put system screen_off_timeout 1200000 | Out-Null
+  Ok "Ekran koruyucu: Salon fotoğrafları, 20 dakika hareketsizlikte"
   S appops set $Pkg REQUEST_INSTALL_PACKAGES allow | Out-Null
   Ok "Uygulama içinden güncelleme izni verildi"
   S am start -n "$Pkg/.MainActivity" | Out-Null

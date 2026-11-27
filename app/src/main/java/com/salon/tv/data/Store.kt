@@ -159,6 +159,11 @@ class Store(context: Context) {
         p.edit().putString("ytOpens", o.toString()).apply()
     }
 
+    /** Salon ana ekranında kaç dakika işlem yapılmazsa fotoğraf gösterisi açılsın (0 = kapalı). */
+    var photoIdleMin: Int
+        get() = p.getInt("photoIdleMin", 20)
+        set(v) = p.edit().putInt("photoIdleMin", v).apply()
+
     var discoverCache: String
         get() = p.getString("discoverCache", "") ?: ""
         set(v) = p.edit().putString("discoverCache", v).apply()

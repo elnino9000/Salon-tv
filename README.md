@@ -45,7 +45,9 @@ Google TV ve Android TV için reklamsız, hızlı, kişisel bir ana ekran. HOME'
 - **Canlı veri:** ekran açıkken piyasalar 30 saniyede, hava durumu 5 dakikada bir yenilenir. Fiyat değişince kutu bir an yeşil ya da kırmızı parlar. Bir uygulamadan dönünce veriler hemen tazelenir; ekran kapalıyken hiçbir şey çekilmez.
 - **Temalar:** Koyu (varsayılan), Bordo, Gece mavisi, Orman yeşili.
 - **HOME tuşu:** Google TV'nin kendi ana ekranı kapatılmaz. Küçük bir erişilebilirlik hizmeti ("Salon: HOME tuşu") yalnızca HOME tuşunu dinler ve ekrandaki içeriği okumaz.
-- **Ekran koruyucu:** siyah zeminde saat, hava durumu ve piyasa özeti. Ekran yanmasın diye dakikada bir yer değiştirir.
+- **Fotoğraf ekran koruyucusu:** kumandaya 20 dakika dokunulmazsa tam ekran, yüksek çözünürlüklü fotoğraflar: manzaralar, sanat eserleri, tarihten kareler, uzay, hayvanlar, mimari ve Türkiye. Kaynak Wikimedia Commons "Seçkin resimler" arşivi; her hafta binlerce fotoğraflık yeni bir seçki (`tools/ekran_koruyucu.py`). Yumuşak geçiş ve yavaş yakınlaşma, altta eserin adı ve sahibi, köşede saat ve hava. 4K ekranda 3840 px, diğerlerinde 1920 px görsel.
+  - Salon ana ekranında süre **⚙ Ayarlar › Fotoğraf gösterisi**'nden değişir (10/20/30/60 dk ya da kapalı).
+  - Diğer uygulamalarda da açılması için sistem ekran koruyucusu "Salon fotoğrafları" olmalı. Telefon/bilgisayar betiğinde **1** bunu ve 20 dakikalık süreyi otomatik ayarlar.
 - **Telefondan yönetim:** TV'deki QR kodu okut; ayarları, uygulamaları ve APK göndermeyi telefondan yap.
 - **Gizlilik:** reklam, hesap, API anahtarı ve takip yok. Ayarlar yalnızca cihazda saklanır, telefon paneli yalnızca ev ağında açılır.
 

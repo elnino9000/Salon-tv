@@ -17,7 +17,7 @@ REPO="${SALON_REPO:-elnino9000/Salon-tv}"
 PKG=com.salon.tv
 ADDON=com.salon.tv.homekey
 SERVICE="$ADDON/$ADDON.HomeKeyService"
-DREAM="$PKG/$PKG.ClockDream"
+DREAM="$PKG/$PKG.photo.PhotoDream"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG="$DIR/salon-kaldirilanlar.txt"
 ADB="${ADB:-}"
@@ -141,7 +141,9 @@ install_salon() {
   ok "HOME tuşu artık Salon'u açıyor"
   S settings put secure screensaver_components "$DREAM"
   S settings put secure screensaver_enabled 1
-  ok "Ekran koruyucu: Salon saat"
+  S settings put secure screensaver_activate_on_sleep 1
+  S settings put system screen_off_timeout 1200000
+  ok "Ekran koruyucu: Salon fotoğrafları, 20 dakika hareketsizlikte"
   S appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 && ok "Uygulama içinden güncelleme izni verildi"
   S am start -n "$PKG/.MainActivity" >/dev/null
 }

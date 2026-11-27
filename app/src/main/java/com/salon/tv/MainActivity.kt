@@ -77,6 +77,38 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    // ---- Boşta kalınca fotoğraf gösterisi
+    private val idleHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lastInput = android.os.SystemClock.elapsedRealtime()
+    private val idleCheck = object : Runnable {
+        override fun run() {
+            val min = Store(this@MainActivity).photoIdleMin
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (min > 0 && now - lastInput >= min * 60_000L) {
+                lastInput = now
+                startActivity(Intent(this@MainActivity, com.salon.tv.photo.PhotoShowActivity::class.java))
+            }
+            idleHandler.postDelayed(this, 30_000)
+        }
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        lastInput = android.os.SystemClock.elapsedRealtime()
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lastInput = android.os.SystemClock.elapsedRealtime()
+        idleHandler.removeCallbacks(idleCheck)
+        idleHandler.postDelayed(idleCheck, 30_000)
+    }
+
+    override fun onPause() {
+        idleHandler.removeCallbacks(idleCheck)
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         homeEvents.tryEmit(Unit)

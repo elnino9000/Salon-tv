@@ -244,12 +244,28 @@ fun SettingsScreen(
                 ) { open(ctx, Settings.ACTION_HOME_SETTINGS) }
             }
 
-            section("Diğer")
+            section("Fotoğraf gösterisi")
             item {
-                Row_("Ekran koruyucu", "\"Salon saat\" ekran koruyucusunu seç") {
+                val m = store.photoIdleMin
+                Row_(
+                    "Boşta kalınca başlat",
+                    (if (m == 0) "Kapalı" else "$m dakika işlem yapılmazsa") + "  ·  Değiştirmek için OK",
+                ) {
+                    val steps = listOf(10, 20, 30, 60, 0)
+                    store.photoIdleMin = steps[(steps.indexOf(m) + 1) % steps.size]; changed()
+                }
+            }
+            item {
+                Row_("Şimdi başlat", "Manzaralar, sanat, tarih, uzay, hayvanlar, mimari, Türkiye") {
+                    runCatching { ctx.startActivity(Intent(ctx, com.salon.tv.photo.PhotoShowActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            }
+            item {
+                Row_("Sistem ekran koruyucusu", "Diğer uygulamalarda da açılsın: listeden \"Salon fotoğrafları\"nı seç") {
                     open(ctx, Settings.ACTION_DREAM_SETTINGS)
                 }
             }
+            section("Diğer")
             item { Row_("Android TV ayarları", "Sistem ayarlarını aç") { open(ctx, Settings.ACTION_SETTINGS) } }
         }
         }

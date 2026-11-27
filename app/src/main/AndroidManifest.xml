@@ -62,6 +62,27 @@
         </provider>
 
 
+        <!-- Fotoğraf ekran koruyucusu: manzara, sanat, tarih, uzay, hayvanlar, mimari, Türkiye -->
+        <service
+            android:name=".photo.PhotoDream"
+            android:exported="true"
+            android:label="@string/photo_dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
+        <!-- Salon ana ekranında boşta kalınca açılan aynı gösteri -->
+        <activity
+            android:name=".photo.PhotoShowActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Salon" />
+
         <!-- Ekran koruyucu: ekranda yavaşça yer değiştiren saat -->
         <service
             android:name=".ClockDream"
