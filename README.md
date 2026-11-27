@@ -34,48 +34,66 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 - **Temalar:** Bordo (varsayılan), Gece mavisi, Orman yeşili.
 - **HOME tuşu:** Google TV'nin kendi ana ekranı kapatılmaz. Küçük bir erişilebilirlik hizmeti ("Salon: HOME tuşu") yalnızca HOME tuşunu dinler ve ekrandaki içeriği okumaz.
 - **Ekran koruyucu:** siyah zeminde saat, hava durumu ve piyasa özeti. Ekran yanmasın diye dakikada bir yer değiştirir.
-- **Gizlilik:** reklam, hesap, API anahtarı ve takip yok. Ayarlar yalnızca cihazda saklanır.
+- **Telefondan yönetim:** TV'deki QR kodu okut; ayarları, uygulamaları ve APK göndermeyi telefondan yap.
+- **Gizlilik:** reklam, hesap, API anahtarı ve takip yok. Ayarlar yalnızca cihazda saklanır, telefon paneli yalnızca ev ağında açılır.
 
 <details><summary>Gece mavisi tema</summary>
 
 ![Gece mavisi tema](docs/ana-ekran-gece.png)
 </details>
 
-## Kurulum (Wi‑Fi ile)
+## Kurulum: yalnızca telefon ve TV
 
-Kablo gerekmez. Bilgisayar ve TV aynı Wi‑Fi'da olmalı.
+Bilgisayar gerekmez. Telefon ve TV aynı Wi‑Fi'da olsun.
 
-**TV'de bir kez yapılacaklar**
-1. **Ayarlar › Sistem › Hakkında › Android TV OS derlemesi**'ne 7 kez bas. "Artık geliştiricisiniz" yazısı çıkar.
-2. **Ayarlar › Sistem › Geliştirici seçenekleri** › **USB hata ayıklama**'yı aç.
-3. TV'nin IP adresine bak: **Ayarlar › Ağ ve İnternet** › bağlı olduğun Wi‑Fi (ör. `192.168.1.50`).
+**1. Salon'u TV'ye indir (bir kez)**
+1. TV'de **Play Store**'u aç, **Downloader** uygulamasını (AFTVnews) ara ve kur.
+2. Downloader'ı aç. Adres kutusuna şunu yaz:
 
-**Bilgisayarda**
-1. [Releases](../../releases/latest) sayfasından **Salon-araclar.zip**'i indir ve bir klasöre aç.
-2. Betiği çalıştır:
-   - **Windows:** `salon.bat` dosyasına çift tıkla.
-   - Klasörde `Salon.apk` varsa betik onu kurar; yoksa son sürümü indirir.
-   - **Mac / Linux:** terminalde `./salon.sh` yaz.
-3. Betik `adb` aracı yoksa kendisi indirir, sonra TV'nin IP adresini sorar. TV'de "hata ayıklamaya izin verilsin mi?" sorusu çıkınca **Her zaman izin ver**'i seç.
-4. Menüden **1) Salon'u kur** seç. Salon kurulur, HOME tuşu Salon'u açar, ekran koruyucu ayarlanır.
+   ```
+   github.com/elnino9000/Salon-tv/releases/latest/download/Salon.apk
+   ```
 
-```
-──── Salon TV araçları ────
-  1) Salon'u kur / güncelle
-  2) Gereksiz uygulamaları temizle
-  3) TV'yi hızlandır
-  4) Reklamlı Google TV ana ekranını tamamen kapat
-  5) Yapılanları geri al
-  6) Salon'u kaldır
-```
+   > Kumandayla yazmak zorsa telefona **Google TV** uygulamasını kur. **Kumanda** düğmesine bas, sonra klavye simgesine dokun ve adresi telefondan yaz.
 
-> Yeni Google TV'lerde bağlantı kurulamazsa betik **Kablosuz hata ayıklama** eşlemesine geçer. TV'de **Geliştirici seçenekleri › Kablosuz hata ayıklama › Cihazı eşleme kodu ile eşle** ekranındaki IP:port ve 6 haneli kodu yazman yeterli.
+3. **Go**'ya bas. İnince **Yükle**'yi seç. İlk seferde TV, Downloader için "bilinmeyen uygulama yükleme" izni ister; aç ve geri dön.
+4. **Aç**'a bas. Salon açılır ve ekranda bir QR kod belirir.
 
-**Bilgisayarsız kurulum.** TV'de Play Store'dan **Downloader** uygulamasını kur. Adres kısmına `github.com/elnino9000/salon-tv/releases/latest/download/Salon.apk` yaz ve indirilen dosyayı kur. Sonra Salon'da **⚙ Ayarlar › Erişilebilirlik hizmeti**'nden "Salon: HOME tuşu"nu aç. Bu yolla 2–4 arasındaki temizlik ve reklamsız mod seçenekleri kullanılamaz.
+**2. Telefonla bağla**
+1. Telefonun kamerasıyla QR kodu okut. Açılan sayfaya TV'deki 4 haneli **PIN**'i yaz.
+2. TV'deki **HOME tuşunu Salon'a bağla** düğmesine bas. Açılan listede **Salon: HOME tuşu**'nu bul ve aç.
 
-**Güncelleme.** Yeni sürüm çıkınca ana ekrandaki ⚙ kutusu **⬆ Güncelle** olur. OK'a basınca Salon kendini indirip kurar. Ayarlar'daki "Salon'u güncelle" satırından elle de denetlenebilir.
+Artık HOME'a basınca Google TV'nin reklamlı ekranı yerine Salon gelir.
 
-İşin bitince güvenlik için TV'de geliştirici seçeneklerindeki hata ayıklamayı kapatabilirsin.
+**Telefon sayfasından yapabileceklerin**
+- Ad, şehir, piyasa sembolleri ve tema ayarı.
+- Uygulamaları ana ekrandan **gizleme**, TV'den **kaldırma** ve sistem uygulamalarını **devre dışı bırakma**. TV'de onay ekranı açılır, kumandayla onaylarsın.
+- **TV'ye uygulama gönderme:** telefondaki bir `.apk` dosyasını seç. TV'de kurulum ekranı açılır.
+
+Sayfa yalnızca ev ağından açılır ve her istekte PIN sorulur. Sayfayı tekrar açmak için TV'de **⚙ Ayarlar › Telefondan yönet**'e git.
+
+**Güncelleme.** Yeni sürüm çıkınca ana ekrandaki ⚙ kutusu **⬆ Güncelle** olur. OK'a basman yeterli.
+
+## İleri seviye: derin temizlik ve tamamen reklamsız mod
+
+Google TV'nin kendi sistem uygulamalarını silmek ve reklamlı ana ekranı tamamen kapatmak için **ADB** gerekir. Telefon ya da TV'deki bir uygulama bunu tek başına yapamaz. Bu kısım isteğe bağlı: Salon ve HOME tuşu, reklamlı ekranı zaten gizler.
+
+**Android telefonla (bilgisayarsız)**
+1. TV'de: **Ayarlar › Sistem › Hakkında › Android TV OS derlemesi**'ne 7 kez bas. Sonra **Geliştirici seçenekleri**'nde **USB hata ayıklama**'yı ve varsa **Kablosuz hata ayıklama**'yı aç.
+2. Telefona **Termux**'u kur (F-Droid'den ya da Play Store'dan).
+3. Termux'ta şunları yaz:
+
+   ```
+   pkg install -y android-tools curl
+   curl -LO https://raw.githubusercontent.com/elnino9000/Salon-tv/main/salon.sh
+   bash salon.sh
+   ```
+
+4. TV'nin IP adresini yaz (**Ayarlar › Ağ ve İnternet**) ve TV'de çıkan izni onayla. Menü açılır.
+
+**iPhone ile** bu kısım yapılamaz. Sistem uygulamalarını **⚙ Ayarlar › Uygulamaları yönet › Devre dışı bırak** ile kapatabilirsin.
+
+**Bilgisayarın varsa:** [Releases](../../releases/latest)'ten **Salon-araclar.zip**'i indir. Windows'ta `salon.bat`'a çift tıkla, Mac ya da Linux'ta `./salon.sh` çalıştır.
 
 ## Reklamlar, gereksiz uygulamalar ve hız
 
@@ -138,6 +156,7 @@ JDK 17 ve Android SDK gerekir.
 | `data/Weather.kt` | Open-Meteo |
 | `data/Markets.kt` | Yahoo Finance, gram altın |
 | `data/Updater.kt` | GitHub Releases'tan uygulama içi güncelleme |
+| `phone/PhonePanel.kt`, `assets/panel.html` | Telefondan yönetim paneli (ev ağında, PIN'li) |
 | `salon.sh`, `salon.ps1`, `salon.bat` | Wi‑Fi ile kurulum, temizlik, hızlandırma, reklamsız mod |
 | `HomeKeyService.kt` | HOME tuşunu yakalayan erişilebilirlik hizmeti |
 | `ClockDream.kt` | Ekran koruyucu |

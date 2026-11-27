@@ -13,7 +13,7 @@ import java.net.URL
 
 /** GitHub Releases'tan yeni sürümü bulur, indirir ve Android'in kurulum ekranını açar. */
 object Updater {
-    const val REPO = "elnino9000/salon-tv"
+    const val REPO = "elnino9000/Salon-tv"
     private const val DAY_MS = 24 * 60 * 60_000L
 
     class Release(val version: String, val apkUrl: String)

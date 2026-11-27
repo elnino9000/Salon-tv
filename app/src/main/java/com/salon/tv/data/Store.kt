@@ -123,6 +123,16 @@ class Store(context: Context) {
         get() = p.getString("updVer", "") ?: ""
         set(v) = p.edit().putString("updVer", v).apply()
 
+    /** Telefon panelinin 4 haneli PIN'i (ilk açılışta rastgele üretilir). */
+    var panelPin: String
+        get() = p.getString("panelPin", "") ?: ""
+        set(v) = p.edit().putString("panelPin", v).apply()
+
+    /** İlk açılış karşılama penceresi gösterildi mi. */
+    var welcomed: Boolean
+        get() = p.getBoolean("welcomed", false)
+        set(v) = p.edit().putBoolean("welcomed", v).apply()
+
     /** Ekran koruyucu için kısa piyasa özeti. */
     var lastMarketLine: String
         get() = p.getString("marketLine", "") ?: ""

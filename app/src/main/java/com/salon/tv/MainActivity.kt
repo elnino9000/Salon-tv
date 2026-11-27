@@ -32,7 +32,10 @@ import com.salon.tv.data.Store
 import com.salon.tv.data.Suggest
 import com.salon.tv.data.Updater
 import com.salon.tv.data.WeatherRepo
+import com.salon.tv.phone.PhonePanel
 import com.salon.tv.ui.ActionDialog
+import com.salon.tv.ui.PhoneDialog
+import com.salon.tv.ui.isServiceEnabled
 import com.salon.tv.ui.HomeScreen
 import com.salon.tv.ui.HomeState
 import com.salon.tv.ui.SalonTheme
@@ -50,7 +53,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PhonePanel.start(this)
         setContent { SalonApp(homeEvents) }
+    }
+
+    override fun onDestroy() {
+        PhonePanel.stop()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -147,6 +156,12 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
         }
     }
 
+    // Telefon panelinden gelen değişiklikler
+    LaunchedEffect(Unit) {
+        PhonePanel.changes.collect { version++; resumes++ }
+    }
+    var welcome by remember { mutableStateOf(!store.welcomed) }
+
     // HOME: ayarları/menüleri kapat, başa dön
     LaunchedEffect(Unit) {
         homeEvents.collect {
@@ -215,6 +230,22 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
                 onMove = ::move,
                 onMoveDone = { moving = null },
                 onSettings = { settingsOpen = true },
+            )
+        }
+
+        if (welcome && !settingsOpen) {
+            PhoneDialog(
+                url = PhonePanel.url(),
+                pin = PhonePanel.pin(store),
+                welcome = true,
+                homeKeyOn = isServiceEnabled(ctx),
+                onHomeKey = {
+                    store.welcomed = true; welcome = false
+                    runCatching {
+                        ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+                onDismiss = { store.welcomed = true; welcome = false },
             )
         }
 

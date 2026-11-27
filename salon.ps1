@@ -12,7 +12,7 @@ $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ProgressPreference = "SilentlyContinue"
 
-$Repo = if ($env:SALON_REPO) { $env:SALON_REPO } else { "elnino9000/salon-tv" }
+$Repo = if ($env:SALON_REPO) { $env:SALON_REPO } else { "elnino9000/Salon-tv" }
 $Pkg = "com.salon.tv"
 $Service = "$Pkg/$Pkg.HomeKeyService"
 $Dream = "$Pkg/$Pkg.ClockDream"

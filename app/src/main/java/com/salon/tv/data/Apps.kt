@@ -24,7 +24,7 @@ data class AppEntry(
 )
 
 object AppRepo {
-    private val cache = HashMap<String, Pair<Long, AppEntry>>()
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, AppEntry>>()
 
     /** Kumanda ile açılabilen tüm uygulamalar (TV uygulamaları önce, sonra telefon uygulamaları). */
     suspend fun load(context: Context): List<AppEntry> = withContext(Dispatchers.IO) {

@@ -40,6 +40,7 @@ import com.salon.tv.data.AppEntry
 import com.salon.tv.data.MarketRepo
 import com.salon.tv.data.Store
 import com.salon.tv.data.Updater
+import com.salon.tv.phone.PhonePanel
 import kotlinx.coroutines.launch
 
 private enum class Edit { NAME, CITY, TICKERS }
@@ -78,6 +79,7 @@ fun SettingsScreen(
     }
     var pending by remember { mutableStateOf<UpdateState.Available?>(null) }
     var managing by remember { mutableStateOf<AppEntry?>(null) }
+    var showPhone by remember { mutableStateOf(false) }
 
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
@@ -101,12 +103,23 @@ fun SettingsScreen(
             Modifier.widthIn(max = 820.dp),
             contentPadding = PaddingValues(bottom = 48.dp),
         ) {
-            section("Kişisel")
+            section("Telefondan yönet")
             item {
                 Row_(
-                    "Adın", store.name.ifBlank { "Belirtilmedi" },
+                    "Telefonla bağlan",
+                    (PhonePanel.url()?.let { "$it · PIN ${PhonePanel.pin(store)}" } ?: "TV Wi‑Fi'a bağlı değil") + " · QR kod için OK",
                     Modifier.focusRequester(first),
-                ) { editing = Edit.NAME }
+                ) { showPhone = true }
+            }
+            item {
+                Row_("PIN'i değiştir", "Biri PIN'i öğrendiyse yenisini üret") {
+                    store.panelPin = ""; PhonePanel.pin(store); changed()
+                }
+            }
+
+            section("Kişisel")
+            item {
+                Row_("Adın", store.name.ifBlank { "Belirtilmedi" }) { editing = Edit.NAME }
             }
             item { Row_("Şehir (hava durumu)", store.geo?.name ?: store.city) { editing = Edit.CITY } }
 
@@ -232,6 +245,17 @@ fun SettingsScreen(
             item { Row_("Android TV ayarları", "Sistem ayarlarını aç") { open(ctx, Settings.ACTION_SETTINGS) } }
         }
         }
+    }
+
+    if (showPhone) {
+        PhoneDialog(
+            url = PhonePanel.url(),
+            pin = PhonePanel.pin(store),
+            welcome = false,
+            homeKeyOn = isServiceEnabled(ctx),
+            onHomeKey = { showPhone = false; open(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+            onDismiss = { showPhone = false },
+        )
     }
 
     managing?.let { app ->

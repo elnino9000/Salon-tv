@@ -13,7 +13,7 @@
 # "Yapılanları geri al" hepsini geri getirir. Kayıt: salon-kaldirilanlar.txt
 set -uo pipefail
 
-REPO="${SALON_REPO:-elnino9000/salon-tv}"
+REPO="${SALON_REPO:-elnino9000/Salon-tv}"
 PKG=com.salon.tv
 SERVICE="$PKG/$PKG.HomeKeyService"
 DREAM="$PKG/$PKG.ClockDream"
@@ -63,6 +63,11 @@ ensure_adb() {
   if [ -n "$ADB" ]; then return; fi
   if command -v adb >/dev/null 2>&1; then ADB=adb; return; fi
   if [ -x "$DIR/platform-tools/adb" ]; then ADB="$DIR/platform-tools/adb"; return; fi
+  if [[ "${PREFIX:-}" == *com.termux* ]]; then
+    say "› Telefonda adb kuruluyor…"
+    pkg install -y android-tools >/dev/null 2>&1 && command -v adb >/dev/null && { ADB=adb; return; }
+    say "adb kurulamadı. Termux'ta şunu çalıştır: pkg install android-tools"; exit 1
+  fi
   say "› adb bulunamadı, Google'ın platform-tools paketi indiriliyor (bir kez)…"
   local os=linux; [ "$(uname)" = Darwin ] && os=darwin
   curl -fsSL -o "$DIR/platform-tools.zip" "https://dl.google.com/android/repository/platform-tools-latest-$os.zip" \
