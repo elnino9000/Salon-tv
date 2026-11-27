@@ -63,6 +63,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.zxing:core:3.5.3") // telefon paneli için QR kod
+    implementation("io.coil-kt:coil-compose:2.7.0") // YouTube/Netflix görselleri
+    implementation("androidx.compose.material:material-icons-core") // ayarlar dişlisi vb.
 
     testImplementation("junit:junit:4.13.2")
 }

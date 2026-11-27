@@ -32,10 +32,14 @@ import com.salon.tv.data.Store
 import com.salon.tv.data.Suggest
 import com.salon.tv.data.Updater
 import com.salon.tv.data.WeatherRepo
+import com.salon.tv.data.Netflix
+import com.salon.tv.data.YouTube
+import com.salon.tv.data.YtVideo
 import com.salon.tv.phone.PhonePanel
 import com.salon.tv.ui.ActionDialog
 import com.salon.tv.ui.PhoneDialog
 import com.salon.tv.data.HomeKeyAddon
+import com.salon.tv.ui.HomeActions
 import com.salon.tv.ui.HomeScreen
 import com.salon.tv.ui.HomeState
 import com.salon.tv.ui.SalonTheme
@@ -71,6 +75,8 @@ class MainActivity : ComponentActivity() {
 /** Ekran açıkken piyasalar 30 saniyede, hava durumu 5 dakikada bir yenilenir. */
 private const val MARKET_REFRESH_MS = 30_000L
 private const val WEATHER_REFRESH_MS = 5 * 60_000L
+private const val YOUTUBE_REFRESH_MS = 30 * 60_000L
+private const val NETFLIX_REFRESH_MS = 6 * 60 * 60_000L
 
 @Composable
 private fun SalonApp(homeEvents: SharedFlow<Unit>) {
@@ -92,6 +98,8 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     var quotesAt by remember { mutableLongStateOf(store.quotesAt) }
     var weather by remember { mutableStateOf(WeatherRepo.fromJson(store.weatherCache)) }
     var weatherError by remember { mutableStateOf<String?>(null) }
+    var videos by remember { mutableStateOf(emptyList<YtVideo>()) }
+    var netflix by remember { mutableStateOf(Netflix.fromJson(store.netflixCache)) }
     var menuFor by remember { mutableStateOf<AppEntry?>(null) }
     var moving by remember { mutableStateOf<String?>(null) }
     var updateVersion by remember { mutableStateOf(store.availableUpdate) }
@@ -151,6 +159,23 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
                             .onFailure { if (weather == null) weatherError = "Hava durumu alınamadı (${store.city})" }
                     }
                     delay(WEATHER_REFRESH_MS)
+                }
+            }
+            launch {
+                while (true) {
+                    val channels = store.ytChannels
+                    if (channels.isNotEmpty()) {
+                        YouTube.latest(channels, store.ytOpens()).takeIf { it.isNotEmpty() }?.let { videos = it }
+                    } else videos = emptyList()
+                    delay(YOUTUBE_REFRESH_MS)
+                }
+            }
+            launch {
+                while (true) {
+                    runCatching { Netflix.top() }.onSuccess { list ->
+                        if (list.isNotEmpty()) { netflix = list; store.netflixCache = Netflix.toJson(list) }
+                    }
+                    delay(NETFLIX_REFRESH_MS)
                 }
             }
         }
@@ -221,15 +246,25 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
                     showMarkets = store.showMarkets,
                     showWeather = store.showWeather,
                     updateAvailable = updateVersion.isNotEmpty() && Updater.isNewer(updateVersion, BuildConfig.VERSION_NAME),
+                    youtubeInstalled = allApps.any { it.pkg == YouTube.PKG },
+                    videos = videos,
+                    channelCount = store.ytChannels.size,
+                    netflixInstalled = allApps.any { it.pkg == Netflix.PKG },
+                    netflix = netflix,
                 ),
                 rowState = row,
                 firstTile = firstTile,
                 movingKey = moving,
-                onLaunch = ::launchApp,
-                onMenu = { menuFor = it },
-                onMove = ::move,
-                onMoveDone = { moving = null },
-                onSettings = { settingsOpen = true },
+                actions = HomeActions(
+                    onLaunch = ::launchApp,
+                    onMenu = { menuFor = it },
+                    onMove = ::move,
+                    onMoveDone = { moving = null },
+                    onSettings = { settingsOpen = true },
+                    onVideo = { v -> store.recordYtOpen(v.channel); YouTube.open(ctx, v) },
+                    onYouTube = { allApps.firstOrNull { it.pkg == YouTube.PKG }?.let(::launchApp) },
+                    onNetflix = { t -> Netflix.open(ctx, t) },
+                ),
             )
         }
 

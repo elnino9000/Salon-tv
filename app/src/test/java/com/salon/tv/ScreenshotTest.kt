@@ -10,6 +10,9 @@ import com.android.resources.ScreenOrientation
 import com.salon.tv.data.AppEntry
 import com.salon.tv.data.Day
 import com.salon.tv.data.Hour
+import com.salon.tv.data.NfTitle
+import com.salon.tv.data.YtVideo
+import com.salon.tv.ui.HomeActions
 import com.salon.tv.data.Quote
 import com.salon.tv.data.Suggest
 import com.salon.tv.data.ThemeName
@@ -20,6 +23,7 @@ import com.salon.tv.ui.SalonTheme
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import kotlin.math.sin
 
 /** Ana ekranın 1080p TV'deki görüntüsü, örnek verilerle. Çıktı: app/src/test/snapshots/images */
@@ -36,10 +40,10 @@ class ScreenshotTest {
     private val now = LocalDateTime.of(2026, 11, 27, 20, 41)
 
     private fun app(label: String, bg: Long, fg: Long = 0xFFFFFFFF) =
-        AppEntry("p.$label/a", "p.$label", "a", label, label, bg.toInt(), fg.toInt(), system = false)
+        AppEntry("p.$label/a", if (label == "Ayarlar") "com.android.tv.settings" else "p.$label", "a", label, label, bg.toInt(), fg.toInt(), system = false)
 
     private val apps = listOf(
-        app("Netflix", 0xFFB20710), app("YouTube", 0xFFFFFFFF, 0xFFE0281E), app("TOD", 0xFFF0A030, 0xFF2B1600),
+        app("Ayarlar", 0xFF5F6B76), app("Netflix", 0xFFB20710), app("YouTube", 0xFFFFFFFF, 0xFFE0281E), app("TOD", 0xFFF0A030, 0xFF2B1600),
         app("HBO Max", 0xFF6A3FE0), app("Prime", 0xFF1A8CE8), app("Kids", 0xFFFFD25C, 0xFFE0281E),
         app("Disney+", 0xFF0C2A7A), app("Spotify", 0xFF1DB954, 0xFF0B0B0B), app("tabii", 0xFF12B5A6),
     )
@@ -75,9 +79,23 @@ class ScreenshotTest {
                     quotes = quotes, quotesAt = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
                     weather = weather, weatherError = null, name = "Onur",
                     use24h = true, showMarkets = true, showWeather = true,
+                    youtubeInstalled = true, channelCount = 3,
+                    videos = listOf(
+                        YtVideo("a1", "Haftanın özeti: piyasalarda neler oldu, gelecek hafta neler bekleniyor?", "Ekonomi Gündemi", OffsetDateTime.now().minusHours(3), 184_000),
+                        YtVideo("a2", "Kapadokya'da balon turu ve gün doğumu", "Gezi Defteri", OffsetDateTime.now().minusHours(20), 52_000),
+                        YtVideo("a3", "Evde kolay mantı tarifi", "Mutfak Sırları", OffsetDateTime.now().minusDays(2), 1_300_000),
+                    ),
+                    netflixInstalled = true,
+                    netflix = listOf(
+                        NfTitle(1, "1", "Ethos", "2. sezon", "", "", true),
+                        NfTitle(2, "2", "Ethos", "1. sezon", "", "", true),
+                        NfTitle(3, "3", "Murder in Galicia", "Mini dizi", "", "", true),
+                        NfTitle(1, "4", "Guarding Stars", "Film", "", "", false),
+                        NfTitle(2, "5", "Never Surrender", "Film", "", "", false),
+                    ),
                 ),
                 rememberLazyListState(), remember { FocusRequester() }, null,
-                {}, {}, { _, _ -> }, {}, {},
+                HomeActions({}, {}, { _, _ -> }, {}, {}),
             )
         }
     }

@@ -1,0 +1,24 @@
+name: Netflix Top 10
+on:
+  schedule:
+    # Netflix listeyi salı günleri yayınlar; salı ve çarşamba akşamı denenir
+    - cron: '17 19 * * 2'
+    - cron: '17 19 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Türkiye Top 10 listesini çıkar
+        run: python3 tools/netflix_top10.py veri/netflix-tr.json
+      - name: Değiştiyse kaydet
+        run: |
+          git config user.name "salon-tv"
+          git config user.email "salon-tv@users.noreply.github.com"
+          git add veri/netflix-tr.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Netflix Top 10: $(date -u +%F)"
+          git push

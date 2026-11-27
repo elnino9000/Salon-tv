@@ -8,6 +8,7 @@ import com.salon.tv.data.AppRepo
 import com.salon.tv.data.Store
 import com.salon.tv.data.ThemeName
 import com.salon.tv.data.Updater
+import com.salon.tv.data.YouTube
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -193,6 +194,20 @@ object PhonePanel {
                 json(out, 200, state(ctx, store))
             }
             "POST /api/apk" -> receiveApk(ctx, r, out)
+            "POST /api/youtube" -> {
+                val o = JSONObject(String(body(r)))
+                when (o.getString("action")) {
+                    "add" -> {
+                        val ch = runCatching { runBlocking { YouTube.resolve(o.getString("q")) } }.getOrElse {
+                            return json(out, 400, JSONObject().put("error", "Kanal bulunamadı. @kanaladı ya da kanal bağlantısını dene."))
+                        }
+                        if (store.ytChannels.none { it.id == ch.id }) store.ytChannels = store.ytChannels + ch
+                    }
+                    "remove" -> store.ytChannels = store.ytChannels.filter { it.id != o.getString("id") }
+                }
+                changes.tryEmit(Unit)
+                json(out, 200, state(ctx, store))
+            }
             else -> send(out, 404, "text/plain", "Yok".toByteArray())
         }
     }
@@ -207,6 +222,7 @@ object PhonePanel {
             .put("theme", store.theme.name)
             .put("themes", JSONArray(ThemeName.entries.map { JSONObject().put("id", it.name).put("label", it.label) }))
             .put("canInstall", ctx.packageManager.canRequestPackageInstalls())
+            .put("channels", JSONArray(store.ytChannels.map { JSONObject().put("id", it.id).put("name", it.name) }))
             .put("apps", JSONArray(apps.map {
                 JSONObject().put("key", it.key).put("label", it.fullLabel)
                     .put("hidden", it.key in hidden).put("system", it.system)

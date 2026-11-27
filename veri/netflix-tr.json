@@ -1,0 +1,147 @@
+{
+ "films": [
+  {
+   "rank": 1,
+   "id": "81749470",
+   "title": "Guarding Stars",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABWUhMoEAtitvp7fK4-6vgWVo-Vcjgb7DBQ-DWdZCt29eGTXZXxvivdzDMdpFBi5hbPZfqq9ULmpYTKYosqyJoWtNtcUeYa-D6-Mo.jpg?r=c51",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABR0cUbkkMFeM8miqzZgJ-PWDUnz6Wg-V4eXvrrxBrBdamwW0ewA_tGv9IdIHW4fkmazt6JZeiJhrn8HD4r9HO7biGZIVfxoolYcTjt8Ni00.png?r=6be"
+  },
+  {
+   "rank": 2,
+   "id": "81996126",
+   "title": "Never Surrender",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABaTAUtyAfWDJmJFN2ZESkDlDOA-u8sSGL1yDOlKjaw8hQERXoot1HSMhVX4phIPQbdPBDGksz7rZhVy3SVEwQDEITuGTRRug2Bzd.jpg?r=309",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABZGPPeeshzK9OS35Cv8AEk8-RCFZfVHKxR4Mk81UEWYyC_YuSQ2UAqRtZGCJL1qrX39gWHUsIBlqR-MFwxhTsikrpaCELflf9kXwk3limAg.png?r=744"
+  },
+  {
+   "rank": 3,
+   "id": "81486332",
+   "title": "Heartland",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABRofyDZztGU-pr0PmBj6NPF5Tb_b7fiL3_MDjXgbvxvZU1afPhJPGAWfEN1QWs4iOzd5MLnOzbSIkVoRJOevlATJpiBTUpn3WkUr.jpg?r=a99",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABf0TedE67XK4-0pmkvsmMorO2YmMoTwb-GdsOGD8WD91YCxzWXhrnRXMlhqK9jbDKfKDYRiP0FFZM_P1iD0cYB3JI3Tcuo5Gm7bMGAPE9Cw.png?r=28c"
+  },
+  {
+   "rank": 4,
+   "id": "81042820",
+   "title": "A Minecraft Movie",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABRF2ikRcyy78V2SFkp_L4CRBIf6zCDFoKrTwCDQTCZJINzku4isQcQWW_v5qlsdyPXrmWw-E1wDjrJMuhlYqMG-3_HNdYtoHFPAe.jpg?r=10c",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABUPwwYdkaWnWTap0IqSNkQG66833saWhsMjLeAmd9YfOy90wzM5xRayIenTOLfcT2e-ieXI4tc2ZE162v9Gf9Bj0qMB9E4VK1BDU1mCGG80.png?r=cf8"
+  },
+  {
+   "rank": 5,
+   "id": "80996790",
+   "title": "Dr. Seuss' The Grinch",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABcEYJ6Hmv753w9mIbrWqQ5v9NSaXxVZLPamo-m5QHHYJayfBqnvLmYkMScPza5kFP_e8L9crRT2ASUGG0XNwY3uxqzYK3dmQJOLh.jpg?r=27a",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABd8XTEzsITDsgV0Eu9V3sPvL2i9LR45d1AeBe6qLJiChIIjgaBPchIavCvz61X-BbmL157uzVh8FLaPAaNUeu3ljWalFwHL6spOWKR1TkYs.png?r=d4b"
+  },
+  {
+   "rank": 6,
+   "id": "81212809",
+   "title": "Steps",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABT5Zc_06mUcnP8AeY6yWc5UJlY775OyjuDiVed-syLUMLFBmG954iBkv_5w_msWhvr3ECPURSj18ByEkDPoR6yc60IEqqKfMMFF5.jpg?r=e6c",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABe5JXvvUuiHopZUKrav1Ju2y8LvSE1yhKi9KhYfBGcaVbQ-6C-O6lIwSunxL9ZgR-597s1riqaXcjBkjsXd__Kv_pkRPcqFGyLqQ9BsDrR0.png?r=d5e"
+  },
+  {
+   "rank": 7,
+   "id": "81625025",
+   "title": "The Christmas Switch",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABX8ALM1_OMqkg-QtLYYxZbEaYIKvPTWQJN_NYILW171KPJyGuj1PD9WJkwutuir3zU9rgXD1hpbyESpijWEaXKWwLlzOw-hZEGFQ.jpg?r=d60",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABRDO0ZEmUIIAw3Z2GrqqoxJzq1_dfsImWlyIXQ0V5DRns1mVAzKn5cYt8t1t7YO9IRL_7wWj_4ebJ8MsD70OMu1VQAAwDWRtq7-4FVXY4S0.png?r=06d"
+  },
+  {
+   "rank": 8,
+   "id": "70034861",
+   "title": "Urban Legends: Bloody Mary",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABT4twePTe7e1-YXxQZmFhAPwd5wbx38p7zo_LwDhLjCQM3GfuN-4XnduaFYZ4gh_18eulxuSSpZHplgrdpNV54ABOgTuKLuUDHPw.jpg?r=54a",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABeVbjCqdldfCvKKdmX8muLKzMPhl9aQ9gq-b6_leSrNEgzI9B2w7tztqvG_DHf4lnNmOhkzArsuokDKaVWW4rGbGPqT3obF_6YXtiWxUZmQ.png?r=b1c"
+  },
+  {
+   "rank": 9,
+   "id": "83124736",
+   "title": "Doktor Civanım",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABfNfV6DvrOb-vsXrtEdfJMMqhz7t46k0aSEpXlN3yjoczPoGFtnh_IvjyMF1JZnlR6QC1N4ErAlYHts8ZKV3S2l4sG72yMdKop_d.jpg?r=544",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABcYv5pBU_XdPhfLedpm1Pca5R_gDLcZkiZYNdeCQU_4tdtpEHJFmKRVU_2azdShz0p_BISsFyJ8OcJV0gTam192VobTOm7WoHl8HQx7GpRY.png?r=820"
+  },
+  {
+   "rank": 10,
+   "id": "80043744",
+   "title": "Me Before You",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABYhtHi0xDpvlkF3ZRbVTkVijJdCYxy_76A0JV1shuIbbG_qp9SRQMUWbIGMyTXgXrxtgVDXRKIIAceqFca9raTDGx45HVvxme8fR.jpg?r=fb0",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABcG32VNz9s43NQjDxLl0IJlx687etzDwO06WZTisQFDLUhaS-ocl3PU2Fd2zvrmFXU-3QRSSxV1hMrrIr2oChQ04scpLcFEJpXRlFm2qoa0.png?r=a42"
+  }
+ ],
+ "tv": [
+  {
+   "rank": 1,
+   "id": "81231418",
+   "title": "Ethos: Season 2",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABTeP-kfVgiHDEtxhp7hLIqCxuksMaJxW9Yo20gMYCw_zt1jjsbrQWjfoKlkufa-5bFQRPKxWzbDemTAKVw3TwhL1fPADTBVJuPIH.jpg?r=6f6",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABarPXKIRsPXdISLKD_lxCnvh3snqVuLnvhigDrDzrkLfp8XMDc7rjbDqpPLbFBYB6JrVPU-5IqUv5uO8WXJfSMQWbzmBB6q6EQnpflWT3Z8.png?r=e0d"
+  },
+  {
+   "rank": 2,
+   "id": "81205319",
+   "title": "Ethos: Season 1",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABcb7RJDgm6-ZrroI-oc2Jb_rWCMMgrvTFmc-SazqYxIyj4KF4K8u80mFvXSON0PiaEbjgQmT3tKcGTQ4Q1az5NH5Iyt6PfijOurT.jpg?r=248",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABarPXKIRsPXdISLKD_lxCnvh3snqVuLnvhigDrDzrkLfp8XMDc7rjbDqpPLbFBYB6JrVPU-5IqUv5uO8WXJfSMQWbzmBB6q6EQnpflWT3Z8.png?r=e0d"
+  },
+  {
+   "rank": 3,
+   "id": "82023390",
+   "title": "Murder in Galicia: Limited Series",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABSv6frl0hKBY-I4KAkJeSn-Ow8JGiA_gxdxI7NELIQ4kjZmQTTmGKiSZyvh5f9u-1V4j8r4-mndmzZfMczbCH1vNMLcUI2RuSKP3.jpg?r=d45",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABWCYxeI81UCPrjquakxMIvTMA3lOk3ue5LLUHh9r8Vq9ClZ4kK1XmFI9VAMUD3uHhb20N721QgHw-AyqPFnDUEp1st2oOVEsJqRzf3qvNR4.png?r=55c"
+  },
+  {
+   "rank": 4,
+   "id": "81946733",
+   "title": "Gupi: Season 1",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABbUGBJCXNKthn7RMnzABJ-WisRNkr0Wi833tGU8xswWgeA79JGRIBxF7YfQIr_SgMpTX--aIHsmPF5TBy9aBkvxAiGFl4hGZ-R_8.jpg?r=1f1",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABe-_dW8ulQffS3-OEV0rh2OdMyvv4qfDlnlbOqlSL8PadsQuldl4C79VCkAZQ9LfzbeG5-pTMbhC0a4vBDJpYh3WGaMRcau89AYSvNpRB_8.png?r=dd6"
+  },
+  {
+   "rank": 5,
+   "id": "81769098",
+   "title": "The Law of Beasts: Season 1",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABReF2dUdBf2BpnLd2Vgg1f0VIwTq5941s6LU4LYXFbUVxutrrHNeUHOlLXaXseZ933YHZI98ARkpIfMTV2-rc3iykg68sA3mJGqQ.jpg?r=d3f",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABQc0T2o65_csSWhwRKsJu2mUXODSxvf__Nju-jhTVeW4w7VVa8bxGxgzsoKuy2ZxA014gwpRBVSWWN9a7ZW-OYVPegR0ZtZyEdAqfdYboWo.png?r=098"
+  },
+  {
+   "rank": 6,
+   "id": "82047950",
+   "title": "Money Trap: The Karun Treasure",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABbzZVFpRXqccXeOHsouY-ZeyHbf46D6mNXdkbqu_fHfdSttOs1dwcMmHA4JItLfQ0-j5imS3_wGIDe6MJOWV4Oi8cw1YiEIRHb9y.jpg?r=4fd",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABbftUdpRThB3EFARSx4Ew2YDcdxq4Q15ExlHANtYejqNqj8HTVE5jxIhxbvroWECY7Bp095m-34VKGLade940cYfEVmbQTOUnP0qV2xrvDY.png?r=e4b"
+  },
+  {
+   "rank": 7,
+   "id": "81983579",
+   "title": "The Body: Season 1",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABSX5RaQ1VNdQhEUjKjZ3faDM1yEviVt-uTTJfxj-326zi83CnUsF6kCEMZJqBulgq7SGzaKTOBASvcTjwo5yBGrjxwt75a7fVGYf.jpg?r=77c",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABSXAhO0cooA7Hl4vtBSwdegKarDFfm-1W8b3Lt8PAjBSTpKp858axc6FNmXyogLwm8kH-Bw1emDFefqyNAjCIppzFzBq6pAu9a6EUb1tHl0.png?r=51c"
+  },
+  {
+   "rank": 8,
+   "id": "81707978",
+   "title": "ChiaroScuro: Season 1",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABQSEBFmD51q-5TcXBPR-lfxst8GtnNBpwmP7iFVY4H07eGBqVgtMRJXGXgcwoq021WzMmKXbSpU7ccT5RxUgssY3eFDUrpzKnrsK.jpg?r=116",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABdt3RXS5pKVEjz6QKWE2ZyVWQvJAAUbplDzpsIxfryrMz6jtLwkgD0AbAMRRn4rd7fw4VUgumy-4UL_PNAUKDCkvy4k-4ssncRHKKhyHlVc.png?r=d70"
+  },
+  {
+   "rank": 9,
+   "id": "81423428",
+   "title": "Lupin: Part 4",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABQ348H0FqhirMK5gMthWHdLrPGv-TahsMLpmIBz_aULOddFYEzEQxNr5nbtHEGBLL_2o4GBBmdJ3fDNAkTQ0ggRUw4NAYlQ1WQ_S.jpg?r=7df",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABVe1d156RpU5wV_JXjYKu9XekWQDGVgE93R2oQKMLzF1HVDn5p4LFNq5Pwcg1iWSkGdD9xk8RF6YF4u9tOjGdV9BzZEdeDncUZtLIYbh538.png?r=fcc"
+  },
+  {
+   "rank": 10,
+   "id": "81761806",
+   "title": "The Empress: Season 3",
+   "image": "https://dnm.nflximg.net/api/v6/E8vDc_W8CLv7-yMQu8KMEC7Rrr8/AAAABTQ72C8zTrWFFcsn59g-hD3fjDqE4CeP5Oz96V3u9Sy9BO1ED3G1mma5S3oK1Ty8aiI4_K09M4NFXQDdY0qaG1aWY7UxYfNIxPCs.jpg?r=e4e",
+   "logo": "https://dnm.nflximg.net/api/v6/NQMscAviTbcSthK7LRWw8ctgi78/AAAABfJEWiFr6Gb3o_S8DfZDtO-r04w9vK9oP5A3x2AMI194ZyXmKuFmbpP48y6g90sJibfwI_beeE3dmZ7LnVSPFzZaX_5t8Elzq1masWdc6SQ.png?r=af3"
+  }
+ ],
+ "updated": "2026-11-27"
+}

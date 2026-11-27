@@ -68,6 +68,17 @@
     </section>
 
     <section>
+      <h2>YouTube kanalların</h2>
+      <p class="hint" style="margin-top:0">Takip ettiğin kanalların en yeni videoları TV'deki YouTube kartında görünür. Kanal adını <b>@</b> ile (ör. <b>@trthaber</b>) ya da kanal bağlantısını yapıştır.</p>
+      <div class="row">
+        <input id="ytq" placeholder="@kanaladı ya da youtube.com/…" autocapitalize="off" autocomplete="off">
+        <button id="ytadd" style="flex:0 0 auto">Ekle</button>
+      </div>
+      <div id="ytMsg" class="msg"></div>
+      <div id="channels" style="margin-top:8px"></div>
+    </section>
+
+    <section>
       <h2>TV'ye uygulama gönder</h2>
       <p class="hint" style="margin-top:0">Telefondaki bir .apk dosyasını seç; TV'de kurulum ekranı açılır, kumandayla "Yükle"ye basarsın. TV'de Salon açık olmalı.</p>
       <input id="apk" type="file" accept=".apk,application/vnd.android.package-archive">
@@ -123,6 +134,17 @@ function render(s) {
   $("app").style.display = "block";
   $("name").value = s.name; $("city").value = s.city; $("tickers").value = s.tickers;
   $("theme").innerHTML = s.themes.map(t => `<option value="${t.id}" ${t.id === s.theme ? "selected" : ""}>${t.label}</option>`).join("");
+  const chs = $("channels");
+  chs.innerHTML = "";
+  if (!s.channels.length) chs.innerHTML = '<p class="hint">Henüz kanal yok.</p>';
+  for (const c of s.channels) {
+    const row = document.createElement("div"); row.className = "app";
+    const name = document.createElement("div"); name.className = "name";
+    const b = document.createElement("b"); b.textContent = c.name; name.append(b);
+    const x = document.createElement("button"); x.className = "ghost"; x.textContent = "Çıkar";
+    x.onclick = async () => { x.disabled = true; try { render(await api("/api/youtube", { action: "remove", id: c.id })); } catch (e) { alert(e.message); } };
+    row.append(name, x); chs.append(row);
+  }
   const list = $("apps");
   list.innerHTML = "";
   for (const a of s.apps) {
@@ -166,6 +188,20 @@ $("save").onclick = async () => {
     show($("saveMsg"), "Kaydedildi. TV'de hemen görünür.", true);
   } catch (e) { show($("saveMsg"), e.message, false); }
 };
+
+$("ytadd").onclick = async () => {
+  const q = $("ytq").value.trim();
+  if (!q) return;
+  $("ytadd").disabled = true;
+  show($("ytMsg"), "Aranıyor…", true);
+  try {
+    render(await api("/api/youtube", { action: "add", q }));
+    $("ytq").value = "";
+    show($("ytMsg"), "Eklendi. Videolar birkaç saniye içinde TV'de görünür.", true);
+  } catch (e) { show($("ytMsg"), e.message, false); }
+  $("ytadd").disabled = false;
+};
+$("ytq").addEventListener("keydown", (e) => { if (e.key === "Enter") $("ytadd").click(); });
 
 $("send").onclick = () => {
   const f = $("apk").files[0];

@@ -13,18 +13,22 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 - Dolar, euro, gram altın ve BIST 100 kutuları. Her kutuda günlük değişim ve gün içi grafik var. En fazla 6 sembol eklenebilir: `THYAO.IS`, `BTC-USD`, `GC=F`…
 - BIST seansının açık mı kapalı mı olduğu ve verinin kaç dakikalık olduğu gösterilir. Bağlantı koparsa uyarı çıkar.
 
-**Orta kart: şimdi ne açsam**
-- Bu saatte ve bu günlerde en çok açtığın uygulamayı önerir ("Cuma akşamı favorin"). Tek tuşla açılır.
-- Yalnızca Salon'dan yaptığın açılışlara bakar. Ek izin istemez, veri cihazdan çıkmaz.
+**Sol sütun: hava durumu** (piyasaların altında)
+- Şu anki sıcaklık, hissedilen sıcaklık, önümüzdeki 12 saat ve sonraki günler.
+- Yağış bekleniyorsa "16:00 civarı yağış · %70" uyarısı çıkar. Yağmur ya da kar varken hafif bir animasyon oynar.
 
-**Sağ kart: hava durumu**
-- Şu anki sıcaklık, hissedilen sıcaklık, nem ve rüzgâr.
-- Önümüzdeki 12 saat (2 saatte bir) ve 3 günlük tahmin.
-- Yağış bekleniyorsa "16:00 civarı yağış · %70" uyarısı çıkar. Yağmur ya da kar varken kartta hafif bir animasyon oynar.
-- Kartın rengi gökyüzüne göre değişir: açık, bulutlu, yağmurlu ya da gece.
+**Orta kart: YouTube**
+- Takip ettiğin kanalların en yeni videoları, küçük resimleriyle. OK'a basınca video doğrudan YouTube uygulamasında açılır.
+- Kanalları telefondaki Salon sayfasından eklersin (`@kanaladı` ya da bağlantı). Salon'dan sık açtığın kanallar öne çıkar.
+- YouTube izleme geçmişini başka uygulamalara vermediği için Salon geçmişini göremez; kaynak YouTube'un herkese açık kanal akışıdır.
+
+**Sağ kart: Netflix**
+- Netflix'in Türkiye'de bu hafta en çok izlenen dizi ve filmleri (Top 10), afişleriyle. OK'a basınca yapım doğrudan Netflix'te açılır.
+- Liste her hafta GitHub Actions ile Netflix'in Tudum sayfasından çıkarılır (`tools/netflix_top10.py` → `veri/netflix-tr.json`).
+- YouTube ya da Netflix kurulu değilse o kartın yerinde "şimdi ne açsam" önerisi görünür.
 
 **Alt sıra: uygulamalar**
-- Markaların renginde, isimli kutular. Bilinmeyen uygulamaların rengi simgesinden çıkarılır.
+- Her uygulamanın TV için yüklediği orijinal afiş (logo). Afişi olmayanlarda uygulamanın kendi simgesi; ayarlarda dişli.
 - OK'a basılı tutunca şu menü açılır: **Aç, Taşı, Gizle, Uygulama bilgileri, Kaldır**.
 - Sıralama elle, en çok kullanılana göre ya da A'dan Z'ye yapılabilir.
 
@@ -155,6 +159,8 @@ JDK 17 ve Android SDK gerekir.
 | `data/Apps.kt` | Kurulu uygulamaları listeleme, sıralama, açma |
 | `data/Weather.kt` | Open-Meteo |
 | `data/Markets.kt` | Yahoo Finance, gram altın |
+| `ui/LeftColumn.kt`, `ui/MediaCards.kt` | Sol sütun; YouTube ve Netflix kartları |
+| `data/Media.kt` | YouTube kanal akışı, Netflix Top 10 |
 | `data/Updater.kt` | GitHub Releases'tan uygulama içi güncelleme |
 | `phone/PhonePanel.kt`, `assets/panel.html` | Telefondan yönetim paneli (ev ağında, PIN'li) |
 | `salon.sh`, `salon.ps1`, `salon.bat` | Wi‑Fi ile kurulum, temizlik, hızlandırma, reklamsız mod |

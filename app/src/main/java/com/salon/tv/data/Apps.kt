@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,8 @@ data class AppEntry(
     val color: Int,        // kutu rengi (marka rengi ya da simgeden)
     val textColor: Int,
     val system: Boolean,   // sistem uygulaması: TV'den kaldırılamaz, yalnızca devre dışı bırakılabilir
+    val banner: ImageBitmap? = null, // uygulamanın TV için yüklediği orijinal 16:9 afiş (logo)
+    val icon: ImageBitmap? = null,
 )
 
 object AppRepo {
@@ -46,8 +50,12 @@ object AppRepo {
                 continue
             }
             val full = ri.loadLabel(pm).toString()
+            val banner = runCatching {
+                (ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm))?.toBitmap(320, 180)?.asImageBitmap()
+            }.getOrNull()
+            val iconBmp = runCatching { ri.loadIcon(pm).toBitmap(144, 144) }.getOrNull()
             val bg = brandColor(ai.packageName)
-                ?: runCatching { iconColor(ri.loadIcon(pm).toBitmap(32, 32)) }.getOrNull()
+                ?: iconBmp?.let { runCatching { iconColor(Bitmap.createScaledBitmap(it, 32, 32, true)) }.getOrNull() }
                 ?: 0xFF4A5560.toInt()
             val entry = AppEntry(
                 key = key,
@@ -58,6 +66,8 @@ object AppRepo {
                 color = bg,
                 textColor = brandText(ai.packageName) ?: readableOn(bg),
                 system = (ai.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
+                banner = banner,
+                icon = iconBmp?.asImageBitmap(),
             )
             cache[key] = updated to entry
             out += entry
@@ -80,6 +90,9 @@ object AppRepo {
             }
         }
     }
+
+    fun installed(context: Context, pkg: String): Boolean =
+        runCatching { context.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
 
     fun launch(context: Context, app: AppEntry): Boolean = runCatching {
         val i = Intent(Intent.ACTION_MAIN)

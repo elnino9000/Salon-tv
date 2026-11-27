@@ -119,6 +119,30 @@ class Store(context: Context) {
         get() = p.getString("updVer", "") ?: ""
         set(v) = p.edit().putString("updVer", v).apply()
 
+    /** Takip edilen YouTube kanalları. */
+    var ytChannels: List<YtChannel>
+        get() = runCatching {
+            val a = JSONArray(p.getString("ytChannels", "[]"))
+            List(a.length()) { val o = a.getJSONObject(it); YtChannel(o.getString("id"), o.getString("name")) }
+        }.getOrDefault(emptyList())
+        set(v) = p.edit().putString("ytChannels", JSONArray(v.map { JSONObject().put("id", it.id).put("name", it.name) }).toString()).apply()
+
+    /** Kanal adı → Salon'dan açılan video sayısı (sık izlenen kanallar öne çıksın). */
+    fun ytOpens(): Map<String, Int> = runCatching {
+        val o = JSONObject(p.getString("ytOpens", "{}")!!)
+        o.keys().asSequence().associateWith { o.getInt(it) }
+    }.getOrDefault(emptyMap())
+
+    fun recordYtOpen(channel: String) {
+        val o = JSONObject(p.getString("ytOpens", "{}")!!)
+        o.put(channel, o.optInt(channel, 0) + 1)
+        p.edit().putString("ytOpens", o.toString()).apply()
+    }
+
+    var netflixCache: String
+        get() = p.getString("nfCache", "") ?: ""
+        set(v) = p.edit().putString("nfCache", v).apply()
+
     /** Telefon panelinin 4 haneli PIN'i (ilk açılışta rastgele üretilir). */
     var panelPin: String
         get() = p.getString("panelPin", "") ?: ""
