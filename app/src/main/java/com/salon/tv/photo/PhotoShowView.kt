@@ -167,6 +167,17 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         handler.postDelayed(::next, SHOW_MS)
     }
 
+    /** Ekran görüntüsü testi için: animasyonsuz, verilen görselle tek kare. */
+    fun preview(bitmap: android.graphics.Bitmap, p: Photo, clockText: String, weatherText: String) {
+        layers[0].setImageBitmap(bitmap)
+        layers[0].alpha = 1f
+        layers[0].scaleX = 1.04f; layers[0].scaleY = 1.04f
+        title.text = p.title
+        credit.text = listOf(p.category, p.author, "Wikimedia Commons · ${p.license}").filter { it.isNotBlank() }.joinToString("  ·  ")
+        time.text = clockText
+        weather.text = weatherText
+    }
+
     companion object {
         const val SHOW_MS = 40_000L
     }

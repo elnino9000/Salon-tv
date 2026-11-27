@@ -46,6 +46,7 @@ Google TV ve Android TV için reklamsız, hızlı, kişisel bir ana ekran. HOME'
 - **Temalar:** Koyu (varsayılan), Bordo, Gece mavisi, Orman yeşili.
 - **HOME tuşu:** Google TV'nin kendi ana ekranı kapatılmaz. Küçük bir erişilebilirlik hizmeti ("Salon: HOME tuşu") yalnızca HOME tuşunu dinler ve ekrandaki içeriği okumaz.
 - **Fotoğraf ekran koruyucusu:** kumandaya 20 dakika dokunulmazsa tam ekran, yüksek çözünürlüklü fotoğraflar: manzaralar, sanat eserleri, tarihten kareler, uzay, hayvanlar, mimari ve Türkiye. Kaynak Wikimedia Commons "Seçkin resimler" arşivi; her hafta binlerce fotoğraflık yeni bir seçki (`tools/ekran_koruyucu.py`). Yumuşak geçiş ve yavaş yakınlaşma, altta eserin adı ve sahibi, köşede saat ve hava. 4K ekranda 3840 px, diğerlerinde 1920 px görsel.
+  ![Ekran koruyucu](docs/ekran-koruyucu.png)
   - Salon ana ekranında süre **⚙ Ayarlar › Fotoğraf gösterisi**'nden değişir (10/20/30/60 dk ya da kapalı).
   - Diğer uygulamalarda da açılması için sistem ekran koruyucusu "Salon fotoğrafları" olmalı. Telefon/bilgisayar betiğinde **1** bunu ve 20 dakikalık süreyi otomatik ayarlar.
 - **Telefondan yönetim:** TV'deki QR kodu okut; ayarları, uygulamaları ve APK göndermeyi telefondan yap.
