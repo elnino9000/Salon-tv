@@ -54,6 +54,7 @@ Kablo gerekmez. Bilgisayar ve TV aynı Wi‑Fi'da olmalı.
 1. [Releases](../../releases/latest) sayfasından **Salon-araclar.zip**'i indir ve bir klasöre aç.
 2. Betiği çalıştır:
    - **Windows:** `salon.bat` dosyasına çift tıkla.
+   - Klasörde `Salon.apk` varsa betik onu kurar; yoksa son sürümü indirir.
    - **Mac / Linux:** terminalde `./salon.sh` yaz.
 3. Betik `adb` aracı yoksa kendisi indirir, sonra TV'nin IP adresini sorar. TV'de "hata ayıklamaya izin verilsin mi?" sorusu çıkınca **Her zaman izin ver**'i seç.
 4. Menüden **1) Salon'u kur** seç. Salon kurulur, HOME tuşu Salon'u açar, ekran koruyucu ayarlanır.

@@ -118,6 +118,8 @@ function Installed($p) { return (Packages) -contains $p }
 
 function Install-Salon {
   $apk = $env:SALON_APK
+  # Betiğin yanında Salon.apk varsa onu kullan
+  if (-not $apk -and (Test-Path (Join-Path $Dir "Salon.apk"))) { $apk = Join-Path $Dir "Salon.apk" }
   if (-not $apk) {
     $apk = Join-Path $env:TEMP "Salon.apk"
     Write-Host "› Son sürüm indiriliyor…"

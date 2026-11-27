@@ -108,6 +108,8 @@ installed() { S pm list packages | grep -qx "package:$1"; }
 
 install_salon() {
   local apk="${SALON_APK:-}"
+  # Betiğin yanında Salon.apk varsa onu kullan
+  [ -z "$apk" ] && [ -f "$DIR/Salon.apk" ] && apk="$DIR/Salon.apk"
   if [ -z "$apk" ]; then
     apk="$(mktemp -d)/Salon.apk"
     say "› Son sürüm indiriliyor…"
