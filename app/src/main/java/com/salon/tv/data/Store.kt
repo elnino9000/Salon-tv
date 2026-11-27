@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ThemeName(val label: String) {
+    KOYU("Koyu"),
     BORDO("Bordo"),
     GECE("Gece mavisi"),
     ORMAN("Orman yeşili");
@@ -76,7 +77,14 @@ class Store(context: Context) {
         set(v) = writeList("hidden", v.toList())
 
     var theme: ThemeName
-        get() = runCatching { ThemeName.valueOf(p.getString("theme", "BORDO")!!) }.getOrDefault(ThemeName.BORDO)
+        get() {
+            // Koyu tema gelince bir kerelik geçiş: eski varsayılan (Bordo) kullananlar Koyu'ya alınır
+            if (!p.getBoolean("themeV2", false)) {
+                if (p.getString("theme", "BORDO") == "BORDO") p.edit().putString("theme", "KOYU").apply()
+                p.edit().putBoolean("themeV2", true).apply()
+            }
+            return runCatching { ThemeName.valueOf(p.getString("theme", "KOYU")!!) }.getOrDefault(ThemeName.KOYU)
+        }
         set(v) = p.edit().putString("theme", v.name).apply()
 
     fun launchCount(key: String): Int = counts()[key] ?: 0

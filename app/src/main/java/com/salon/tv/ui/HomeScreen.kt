@@ -245,44 +245,46 @@ private fun AppRow(
         }
         item(key = "__settings") {
             Tile(
-                bg = if (updateAvailable) Palette.accent else Palette.cardHi,
                 moving = false,
                 modifier = if (apps.isEmpty()) Modifier.focusRequester(firstTile) else Modifier,
                 onClick = actions.onSettings,
                 onLongClick = null,
+                highlight = updateAvailable,
             ) {
-                GearContent(
-                    if (updateAvailable) "Güncelle" else "Salon",
-                    if (updateAvailable) Color(0xFF3A2200) else Palette.text,
-                )
+                GearContent(if (updateAvailable) "Güncelle" else "Salon", if (updateAvailable) Palette.accent else Palette.text)
             }
         }
     }
 }
 
-private const val TILE_W = 136
-private const val TILE_H = 76
+private const val TILE_W = 116
+private const val TILE_H = 84
 
+/** Tüm kutular aynı sade zeminde; renk yalnızca uygulamanın kendi logosundan gelir. */
 @Composable
 private fun Tile(
-    bg: Color,
     moving: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    highlight: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier.width(TILE_W.dp).height(TILE_H.dp),
         shape = CardDefaults.shape(shape),
-        colors = CardDefaults.colors(containerColor = bg, focusedContainerColor = bg),
-        scale = CardDefaults.scale(focusedScale = if (moving) 1.16f else 1.1f),
+        colors = CardDefaults.colors(
+            containerColor = if (highlight) Palette.accent.copy(alpha = 0.22f) else Palette.card,
+            focusedContainerColor = Palette.cardHi,
+        ),
+        scale = CardDefaults.scale(focusedScale = if (moving) 1.14f else 1.1f),
         border = CardDefaults.border(
-            border = if (moving) Border(BorderStroke(3.dp, Palette.accent), shape = shape) else Border.None,
-            focusedBorder = Border(BorderStroke(3.dp, if (moving) Palette.accent else Color.White), shape = shape),
+            border = if (moving) Border(BorderStroke(2.dp, Palette.accent), shape = shape)
+            else Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)), shape = shape),
+            focusedBorder = Border(BorderStroke(2.dp, if (moving) Palette.accent else Color.White.copy(alpha = 0.9f)), shape = shape),
         ),
         glow = CardDefaults.glow(),
     ) { content() }
@@ -291,23 +293,24 @@ private fun Tile(
 @Composable
 private fun AppTile(app: AppEntry, moving: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
     val settingsApp = app.pkg.contains("tv.settings") || app.pkg == "com.android.settings"
-    Tile(Color(app.color), moving, modifier, onClick, onLongClick) {
-        when {
-            settingsApp -> GearContent(app.label, Color.White)
-            // Uygulamanın TV için yüklediği orijinal afiş (logo)
-            app.banner != null -> Image(app.banner, app.fullLabel, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> Row(
-                Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    Tile(moving, modifier, onClick, onLongClick) {
+        if (settingsApp) {
+            GearContent(app.label, Palette.text)
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(top = 12.dp, bottom = 8.dp, start = 6.dp, end = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                app.icon?.let {
-                    Image(it, null, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
-                    Spacer(Modifier.width(8.dp))
+                // Uygulamanın kendi (orijinal) simgesi
+                if (app.icon != null) {
+                    Image(app.icon, app.fullLabel, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
+                } else {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Palette.cardHi), contentAlignment = Alignment.Center) {
+                        Text(app.label.take(1), fontSize = 18.sp, color = Palette.text, fontWeight = FontWeight.Bold)
+                    }
                 }
-                Text(
-                    app.label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(app.textColor),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp,
-                )
+                Text(app.label, fontSize = 12.sp, color = Palette.text.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -315,8 +318,12 @@ private fun AppTile(app: AppEntry, moving: Boolean, modifier: Modifier, onClick:
 
 @Composable
 private fun GearContent(label: String, fg: Color) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(Icons.Filled.Settings, contentDescription = label, tint = fg, modifier = Modifier.size(30.dp))
-        Text(label, fontSize = 12.sp, color = fg, fontWeight = FontWeight.Medium, maxLines = 1)
+    Column(
+        Modifier.fillMaxSize().padding(top = 12.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Icon(Icons.Filled.Settings, contentDescription = label, tint = fg, modifier = Modifier.size(36.dp))
+        Text(label, fontSize = 12.sp, color = fg.copy(alpha = 0.85f), maxLines = 1)
     }
 }

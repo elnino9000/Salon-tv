@@ -197,7 +197,11 @@ private fun skyColor(w: Weather?): Color {
 
 @Composable
 private fun WeatherTile(w: Weather?, error: String?, now: LocalDateTime, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(18.dp)).background(skyColor(w))) {
+    val bg = lerp(Palette.card, skyColor(w), 0.45f)
+    Box(
+        modifier.clip(RoundedCornerShape(18.dp))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg, Palette.card)))
+    ) {
         if (w == null) {
             Text(
                 error ?: "Hava durumu yükleniyor…", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp,

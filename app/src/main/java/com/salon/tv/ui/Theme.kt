@@ -23,6 +23,11 @@ class SalonColors(
     val down: Color,
 )
 
+private val Koyu = SalonColors(
+    bg = Color(0xFF0A0A0B), glow = Color(0xFF131316), card = Color(0xFF17171A), cardHi = Color(0xFF26262B),
+    text = Color(0xFFF4F4F5), dim = Color(0xFF8E8E96), accent = Color(0xFFE6C17A),
+    up = Color(0xFF6FCF97), down = Color(0xFFFF7A7A),
+)
 private val Bordo = SalonColors(
     bg = Color(0xFF3A0F0E), glow = Color(0xFF52181A), card = Color(0xFF4D1A19), cardHi = Color(0xFF65241F),
     text = Color(0xFFFBF0E6), dim = Color(0xFFCDB2A6), accent = Color(0xFFF8C670),
@@ -40,12 +45,13 @@ private val Orman = SalonColors(
 )
 
 fun colorsFor(t: ThemeName) = when (t) {
+    ThemeName.KOYU -> Koyu
     ThemeName.BORDO -> Bordo
     ThemeName.GECE -> Gece
     ThemeName.ORMAN -> Orman
 }
 
-val LocalSalonColors = staticCompositionLocalOf { Bordo }
+val LocalSalonColors = staticCompositionLocalOf { Koyu }
 
 /** Bileşenler renkleri buradan okur; tema değişince hepsi birlikte değişir. */
 object Palette {
@@ -61,7 +67,7 @@ object Palette {
 }
 
 @Composable
-fun SalonTheme(theme: ThemeName = ThemeName.BORDO, content: @Composable () -> Unit) {
+fun SalonTheme(theme: ThemeName = ThemeName.KOYU, content: @Composable () -> Unit) {
     val c = colorsFor(theme)
     CompositionLocalProvider(LocalSalonColors provides c) {
         // TextField için Material 3, geri kalan her şey için TV Material

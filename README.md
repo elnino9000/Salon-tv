@@ -28,22 +28,22 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 - YouTube ya da Netflix kurulu değilse o kartın yerinde "şimdi ne açsam" önerisi görünür.
 
 **Alt sıra: uygulamalar**
-- Her uygulamanın TV için yüklediği orijinal afiş (logo). Afişi olmayanlarda uygulamanın kendi simgesi; ayarlarda dişli.
+- Hepsi aynı sade zeminde, ortada uygulamanın kendi orijinal logosu ve adı; ayarlarda dişli. Renk yalnızca logolardan gelir.
 - OK'a basılı tutunca şu menü açılır: **Aç, Taşı, Gizle, Uygulama bilgileri, Kaldır**.
 - Sıralama elle, en çok kullanılana göre ya da A'dan Z'ye yapılabilir.
 
 **Ayrıca**
 - **Hız:** son piyasa ve hava verisi saklanır, açılışta ağ beklenmeden anında görünür.
 - **Canlı veri:** ekran açıkken piyasalar 30 saniyede, hava durumu 5 dakikada bir yenilenir. Fiyat değişince kutu bir an yeşil ya da kırmızı parlar. Bir uygulamadan dönünce veriler hemen tazelenir; ekran kapalıyken hiçbir şey çekilmez.
-- **Temalar:** Bordo (varsayılan), Gece mavisi, Orman yeşili.
+- **Temalar:** Koyu (varsayılan), Bordo, Gece mavisi, Orman yeşili.
 - **HOME tuşu:** Google TV'nin kendi ana ekranı kapatılmaz. Küçük bir erişilebilirlik hizmeti ("Salon: HOME tuşu") yalnızca HOME tuşunu dinler ve ekrandaki içeriği okumaz.
 - **Ekran koruyucu:** siyah zeminde saat, hava durumu ve piyasa özeti. Ekran yanmasın diye dakikada bir yer değiştirir.
 - **Telefondan yönetim:** TV'deki QR kodu okut; ayarları, uygulamaları ve APK göndermeyi telefondan yap.
 - **Gizlilik:** reklam, hesap, API anahtarı ve takip yok. Ayarlar yalnızca cihazda saklanır, telefon paneli yalnızca ev ağında açılır.
 
-<details><summary>Gece mavisi tema</summary>
+<details><summary>Bordo tema</summary>
 
-![Gece mavisi tema](docs/ana-ekran-gece.png)
+![Bordo tema](docs/ana-ekran-bordo.png)
 </details>
 
 ## Kurulum: yalnızca telefon ve TV
