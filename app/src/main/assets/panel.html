@@ -32,6 +32,10 @@
   .msg.bad { display:block; background:#5a1f1c; color:var(--bad); }
   progress { width:100%; height:10px; margin-top:10px; display:none; }
   #app { display:none; }
+  .steps { padding-left:20px; margin:8px 0 12px; font-size:14px; }
+  .steps li { margin:6px 0; }
+  a { color:var(--accent); }
+  textarea { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:#2a0e0d; color:var(--text); font:13px/1.4 ui-monospace, Menlo, monospace; resize:none; }
 </style>
 </head>
 <body>
@@ -70,6 +74,20 @@
       <div style="margin-top:12px"><button id="send" style="width:100%">TV'ye gönder ve kur</button></div>
       <progress id="prog" max="100" value="0"></progress>
       <div id="apkMsg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>Derin temizlik ve tam reklamsız mod</h2>
+      <p class="hint" style="margin-top:0">Google'ın sistem uygulamalarını silmek, TV'yi hızlandırmak ve reklamlı Google TV ana ekranını tamamen kapatmak için. İsteğe bağlı; her şey geri alınabilir.</p>
+      <ol class="steps">
+        <li>TV'de <b>Ayarlar › Sistem › Hakkında › Android TV OS derlemesi</b>'ne 7 kez bas. Sonra <b>Geliştirici seçenekleri</b>'nde <b>USB hata ayıklama</b>'yı aç.</li>
+        <li>Telefona <b>Termux</b>'u kur: <a href="https://f-droid.org/packages/com.termux/">F-Droid</a> ya da Play Store.</li>
+        <li>Aşağıdaki komutu kopyala, Termux'a yapıştır ve Enter'a bas.</li>
+      </ol>
+      <textarea id="cmd" readonly rows="4"></textarea>
+      <div style="margin-top:10px"><button id="copy" style="width:100%">Komutu kopyala</button></div>
+      <div id="copyMsg" class="msg"></div>
+      <p class="hint">TV'de "hata ayıklamaya izin verilsin mi?" çıkınca <b>Her zaman izin ver</b>'i seç. Sonra menüden seçim yap: 2 temizlik, 3 hızlandırma, 4 reklamsız mod, 5 hepsini geri al.</p>
     </section>
 
     <section>
@@ -165,6 +183,23 @@ $("send").onclick = () => {
   };
   x.onerror = () => { $("send").disabled = false; show($("apkMsg"), "Gönderilemedi. TV ve telefon aynı Wi‑Fi'da mı?", false); };
   x.send(f);
+};
+
+// TV'nin adresi bu sayfanın adresidir; komuta hazır yazılır
+$("cmd").value =
+  "pkg update -y && pkg install -y android-tools curl && " +
+  "curl -fsSLO https://raw.githubusercontent.com/elnino9000/Salon-tv/main/salon.sh && " +
+  "bash salon.sh " + location.hostname;
+
+$("copy").onclick = async () => {
+  const t = $("cmd").value;
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+  if (!ok) { // http sayfalarında clipboard API olmayabilir
+    $("cmd").focus(); $("cmd").select();
+    try { ok = document.execCommand("copy"); } catch (e) {}
+  }
+  show($("copyMsg"), ok ? "Kopyalandı. Termux'a uzun basıp Yapıştır'ı seç." : "Kopyalanamadı; metne uzun basıp elle kopyala.", ok);
 };
 
 if (pin) login();
