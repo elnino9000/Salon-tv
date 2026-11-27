@@ -26,6 +26,7 @@ data class YtVideo(
     val channel: String,
     val published: OffsetDateTime,
     val views: Long,
+    val category: String = "", // keşif listesinden geldiyse: "Futbol", "Gezi"…
 ) {
     val thumb get() = "https://i.ytimg.com/vi/$id/mqdefault.jpg"
     val hq get() = "https://i.ytimg.com/vi/$id/hqdefault.jpg"
@@ -45,7 +46,7 @@ object YouTube {
             // Sık açtığın kanallar bir gün öne alınır; gerisi en yeniden eskiye
             .sortedByDescending { v -> v.published.toEpochSecond() + 86_400L * minOf(opens[v.channel] ?: 0, 3) }
             .distinctBy { it.id }
-            .take(12)
+            .take(24)
     }
 
     private suspend fun feed(channelId: String): List<YtVideo> = withContext(Dispatchers.IO) {
@@ -142,6 +143,37 @@ object YouTube {
         val uri = Uri.parse("https://www.youtube.com/watch?v=${v.id}")
         val i = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { ctx.startActivity(Intent(i).setPackage(PKG)) }.recoverCatching { ctx.startActivity(i) }
+    }
+}
+
+/**
+ * Türkiye'de güncel, çok izlenen videolar (kategorilere göre). GitHub Actions ~20 dakikada bir
+ * tools/youtube_oneriler.py ile hazırlayıp `veri` dalına koyar; TV yalnızca bu küçük JSON'u indirir.
+ */
+class Discover(val trending: List<YtVideo>, val categories: Map<String, List<YtVideo>>, val updated: OffsetDateTime)
+
+object Discovery {
+    fun parse(o: JSONObject): Discover {
+        val updated = runCatching { OffsetDateTime.parse(o.getString("updated")) }.getOrDefault(OffsetDateTime.now())
+        fun list(a: JSONArray?, cat: String): List<YtVideo> = a?.let { arr ->
+            List(arr.length()) { i ->
+                val v = arr.getJSONObject(i)
+                YtVideo(
+                    id = v.getString("id"), title = v.getString("title"), channel = v.getString("ch"),
+                    published = updated.minusMinutes((v.optDouble("hours", 0.0) * 60).toLong()),
+                    views = v.optLong("views"), category = v.optString("cat").ifEmpty { cat },
+                )
+            }
+        } ?: emptyList()
+        val cats = o.optJSONObject("categories")
+        return Discover(
+            trending = list(o.optJSONArray("trending"), ""),
+            categories = cats?.keys()?.asSequence()?.associateWith { k ->
+                val c = cats.getJSONObject(k)
+                list(c.optJSONArray("videos"), c.optString("label"))
+            } ?: emptyMap(),
+            updated = updated,
+        )
     }
 }
 

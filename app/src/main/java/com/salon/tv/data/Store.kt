@@ -159,6 +159,10 @@ class Store(context: Context) {
         p.edit().putString("ytOpens", o.toString()).apply()
     }
 
+    var discoverCache: String
+        get() = p.getString("discoverCache", "") ?: ""
+        set(v) = p.edit().putString("discoverCache", v).apply()
+
     var netflixCache: String
         get() = p.getString("nfCache", "") ?: ""
         set(v) = p.edit().putString("nfCache", v).apply()

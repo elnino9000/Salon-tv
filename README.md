@@ -25,15 +25,14 @@ Google TV ve Android TV için reklamsız, hızlı, kişisel bir ana ekran. HOME'
 - Şu anki sıcaklık, hissedilen sıcaklık, önümüzdeki 12 saat ve sonraki günler.
 - Yağış bekleniyorsa "16:00 civarı yağış · %70" uyarısı çıkar. Yağmur ya da kar varken hafif bir animasyon oynar.
 
-**Orta kart: YouTube**
-- Takip ettiğin kanalların en yeni videoları, küçük resimleriyle. OK'a basınca video doğrudan YouTube uygulamasında açılır.
-- Kanalları telefondaki Salon sayfasından eklersin (`@kanaladı` ya da bağlantı). Salon'dan sık açtığın kanallar öne çıkar.
-- YouTube izleme geçmişini başka uygulamalara vermediği için Salon geçmişini göremez; kaynak YouTube'un herkese açık kanal akışıdır.
-
-**Sağ kart: Netflix**
-- Netflix'in Türkiye'de bu hafta en çok izlenen dizi ve filmleri (Top 10), afişleriyle. OK'a basınca yapım doğrudan Netflix'te açılır.
-- Liste her hafta GitHub Actions ile Netflix'in Tudum sayfasından çıkarılır (`tools/netflix_top10.py` → `veri/netflix-tr.json`).
-- YouTube ya da Netflix kurulu değilse o kartın yerinde "şimdi ne açsam" önerisi görünür.
+**Öneriler: her ~20 dakikada bir değişir**
+- **Takip ettiğin kanallar:** son 3 haftanın videoları, en yenisi önde. Kanallar telefon sayfasından eklenir ve çıkarılır.
+- **Türkiye'de bugün çok izlenenler:** son 24 saatte yüklenen, en çok izlenen videolar; aynı kanaldan tek video.
+- **Kategoriler:** gündem, futbol, finans, dünya, gezi, yemek ve teknoloji. Her birinden güncel, çok izlenen bir video gelir; kategoriler her seferinde karışır.
+- **Netflix:** Türkiye Top 10'dan diziler ve filmler.
+- **Eskiler gelmez:** takip edilenlerde 21 günden, diğerlerinde 8 günden eski videolar gösterilmez. Kısa videolar (shorts) ve canlı yayın kayıtları elenir.
+- **Görseller:** her kartın görseli o videonun kendi küçük resmidir. OK'a basınca video doğrudan YouTube'da açılır.
+- **Liste nereden gelir:** YouTube taramasını TV yapmaz. GitHub Actions ~20 dakikada bir `tools/youtube_oneriler.py` ile listeyi hazırlar (API anahtarı yok, YouTube aramasının "bugün yüklenen + çok izlenen" filtresi) ve depodaki `veri` dalına küçük bir JSON olarak koyar. TV yalnızca o dosyayı indirir.
 
 **Alt sıra: uygulamalar**
 - Apple TV tarzı geniş yatay kutular: kutunun tamamı uygulamanın kendi TV görseli (logo); çerçeve ve yazı yok. Seçili olan büyür, gölgelenir, adı altında belirir; diğerleri hafif söner. Ayarlar gri zeminde dişli.
@@ -164,8 +163,10 @@ JDK 17 ve Android SDK gerekir.
 | `data/Apps.kt` | Kurulu uygulamaları listeleme, sıralama, açma |
 | `data/Weather.kt` | Open-Meteo |
 | `data/Markets.kt` | Yahoo Finance, gram altın |
-| `ui/LeftColumn.kt`, `ui/MediaCards.kt` | Sol sütun; YouTube ve Netflix kartları |
-| `data/Media.kt` | YouTube kanal akışı, Netflix Top 10 |
+| `ui/CinemaHome.kt`, `ui/FjordHome.kt` | İki görünüm: Sinema ve Fiyort |
+| `data/Media.kt` | YouTube kanal akışı, keşif listesi, Netflix Top 10 |
+| `ui/Mix.kt` | Önerilerin 20 dakikalık karışımı |
+| `tools/youtube_oneriler.py`, `.github/workflows/oneriler.yml` | Türkiye gündemi ve kategoriler (her ~20 dk, `veri` dalı) |
 | `data/Updater.kt` | GitHub Releases'tan uygulama içi güncelleme |
 | `phone/PhonePanel.kt`, `assets/panel.html` | Telefondan yönetim paneli (ev ağında, PIN'li) |
 | `salon.sh`, `salon.ps1`, `salon.bat` | Wi‑Fi ile kurulum, temizlik, hızlandırma, reklamsız mod |

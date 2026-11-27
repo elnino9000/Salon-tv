@@ -32,6 +32,10 @@ import com.salon.tv.data.Store
 import com.salon.tv.data.Updater
 import com.salon.tv.data.WeatherRepo
 import com.salon.tv.data.Netflix
+import com.salon.tv.data.Discovery
+import com.salon.tv.data.Net
+import com.salon.tv.ui.MIX_SLOT_MS
+import com.salon.tv.ui.mixFeatures
 import com.salon.tv.data.YouTube
 import com.salon.tv.data.YtVideo
 import com.salon.tv.phone.PhonePanel
@@ -82,7 +86,7 @@ class MainActivity : ComponentActivity() {
 /** Ekran açıkken piyasalar 30 saniyede, hava durumu 5 dakikada bir yenilenir. */
 private const val MARKET_REFRESH_MS = 30_000L
 private const val WEATHER_REFRESH_MS = 5 * 60_000L
-private const val YOUTUBE_REFRESH_MS = 30 * 60_000L
+private const val YOUTUBE_REFRESH_MS = 20 * 60_000L
 private const val NETFLIX_REFRESH_MS = 6 * 60 * 60_000L
 
 @Composable
@@ -108,6 +112,9 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     var weatherError by remember { mutableStateOf<String?>(null) }
     var videos by remember { mutableStateOf(emptyList<YtVideo>()) }
     var netflix by remember { mutableStateOf(Netflix.fromJson(store.netflixCache)) }
+    var discover by remember {
+        mutableStateOf(store.discoverCache.takeIf { it.isNotEmpty() }?.let { runCatching { Discovery.parse(org.json.JSONObject(it)) }.getOrNull() })
+    }
     var menuFor by remember { mutableStateOf<AppEntry?>(null) }
     var moving by remember { mutableStateOf<String?>(null) }
     var updateVersion by remember { mutableStateOf(store.availableUpdate) }
@@ -180,6 +187,13 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
             }
             launch {
                 while (true) {
+                    runCatching { Net.json("https://raw.githubusercontent.com/${Updater.REPO}/veri/youtube-tr.json") }
+                        .onSuccess { o -> discover = Discovery.parse(o); store.discoverCache = o.toString() }
+                    delay(YOUTUBE_REFRESH_MS)
+                }
+            }
+            launch {
+                while (true) {
                     runCatching { Netflix.top() }.onSuccess { list ->
                         if (list.isNotEmpty()) { netflix = list; store.netflixCache = Netflix.toJson(list) }
                     }
@@ -242,34 +256,9 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     // `version` burada okunduğu için ayar değişince tema ve bayraklar yeniden okunur
     val theme = remember(version) { store.theme }
     val layout = remember(version) { store.layout }
-    // Öne çıkan içerik: YouTube videoları ile Netflix Top 10 dönüşümlü
-    val features = remember(videos, netflix) {
-        val yt = videos.take(8).map { v ->
-            Feature(
-                key = "yt:" + v.id, source = Source.YOUTUBE, title = v.title, tag = v.channel,
-                subtitle = listOf(v.channel, views(v.views), ago(v.published)).filter { it.isNotEmpty() }.joinToString(" · "),
-                image = v.maxres, fallback = v.hq, thumb = v.hq, payload = v,
-            )
-        }
-        val nfTitles = netflix.filter { it.tv }.take(3) + netflix.filter { !it.tv }.take(2)
-        val nf = nfTitles.map { t ->
-            Feature(
-                key = "nf:" + t.id, source = Source.NETFLIX, title = t.title,
-                tag = "Türkiye'de #${t.rank} · ${if (t.tv) "dizi" else "film"}",
-                subtitle = if (t.tv) "Dizi · ${t.season}" else "Film",
-                image = t.image, logo = t.logo.ifEmpty { null }, payload = t,
-            )
-        }
-        // İki YouTube videosu, bir Netflix yapımı, tekrar…
-        buildList {
-            var y = 0
-            var n = 0
-            while (y < yt.size || n < nf.size) {
-                repeat(2) { yt.getOrNull(y++)?.let(::add) }
-                nf.getOrNull(n++)?.let(::add)
-            }
-        }
-    }
+    // Öneriler 20 dakikada bir yeniden karılır (takip edilen kanallar + Türkiye gündemi + kategoriler + Netflix)
+    val slot = remember(now) { System.currentTimeMillis() / MIX_SLOT_MS }
+    val features = remember(videos, discover, netflix, slot) { mixFeatures(videos, discover, netflix, slot) }
     SalonTheme(theme = theme) {
         if (settingsOpen) {
             SettingsScreen(store, allApps, onChanged = { version++; updateVersion = store.availableUpdate })

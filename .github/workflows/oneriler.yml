@@ -1,0 +1,32 @@
+name: YouTube önerileri
+on:
+  schedule:
+    # Yaklaşık 20 dakikada bir (GitHub zamanlanmış işleri birkaç dakika gecikebilir)
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: oneriler
+  cancel-in-progress: true
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Türkiye için güncel videoları topla
+        run: python3 tools/youtube_oneriler.py "$RUNNER_TEMP/youtube-tr.json"
+      - name: veri dalına koy (tek dosya, geçmiş tutulmaz)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          d=$(mktemp -d) && cd "$d"
+          git init -q -b veri
+          git config user.name "salon-tv"
+          git config user.email "salon-tv@users.noreply.github.com"
+          cp "$RUNNER_TEMP/youtube-tr.json" .
+          cp "$GITHUB_WORKSPACE/veri/netflix-tr.json" . 2>/dev/null || true
+          echo "Salon'un otomatik verisi. Elle düzenleme; her ~20 dakikada bir yeniden yazılır." > README.md
+          git add -A && git commit -q -m "Öneriler $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" veri
