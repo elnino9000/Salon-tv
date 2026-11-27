@@ -6,8 +6,9 @@ on:
       - 'app/**'
       - '*.gradle.kts'
       - 'gradle/**'
-      - 'install.sh'
-      - 'uninstall.sh'
+      - 'salon.sh'
+      - 'salon.ps1'
+      - 'salon.bat'
       - '.github/workflows/apk.yml'
   workflow_dispatch:
 permissions:
@@ -27,7 +28,11 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 0.1.${{ github.run_number }}
         run: ./gradlew assembleRelease --no-daemon
-      - run: cp app/build/outputs/apk/release/app-release.apk Salon.apk
+      - name: Dosyaları hazırla
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Salon.apk
+          mkdir -p Salon-araclar && cp salon.sh salon.ps1 salon.bat Salon-araclar/
+          zip -qr Salon-araclar.zip Salon-araclar
       - uses: actions/upload-artifact@v4
         with:
           name: Salon-apk
@@ -39,6 +44,5 @@ jobs:
           name: Salon 0.1.${{ github.run_number }}
           files: |
             Salon.apk
-            install.sh
-            uninstall.sh
+            Salon-araclar.zip
           make_latest: true

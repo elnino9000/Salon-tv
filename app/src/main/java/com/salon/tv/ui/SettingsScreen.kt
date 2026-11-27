@@ -3,6 +3,7 @@ package com.salon.tv.ui
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -37,8 +39,19 @@ import com.salon.tv.HomeKeyService
 import com.salon.tv.data.AppEntry
 import com.salon.tv.data.MarketRepo
 import com.salon.tv.data.Store
+import com.salon.tv.data.Updater
+import kotlinx.coroutines.launch
 
 private enum class Edit { NAME, CITY, TICKERS }
+
+private sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    class Available(val release: Updater.Release) : UpdateState
+    data object Downloading : UpdateState
+    class Failed(val message: String) : UpdateState
+}
 
 @Composable
 fun SettingsScreen(
@@ -59,6 +72,13 @@ fun SettingsScreen(
         rev++; onChanged()
     }
 
+    val scope = rememberCoroutineScope()
+    var update by remember {
+        mutableStateOf<UpdateState>(UpdateState.Idle)
+    }
+    var pending by remember { mutableStateOf<UpdateState.Available?>(null) }
+    var managing by remember { mutableStateOf<AppEntry?>(null) }
+
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
@@ -74,7 +94,6 @@ fun SettingsScreen(
 
         // rev/resumes değişince bu blok yeniden okunur (ayarlar SharedPreferences'ta, state değil)
         key(rev, resumes) {
-        val hiddenApps = allApps.filter { it.key in store.hidden }
         val serviceOn = isServiceEnabled(ctx)
         val isDefault = isDefaultHome(ctx)
 
@@ -123,16 +142,65 @@ fun SettingsScreen(
                 }
             }
 
-            section("Gizli uygulamalar")
-            if (hiddenApps.isEmpty()) {
-                item { Row_("Gizli uygulama yok", "Bir uygulamayı gizlemek için ana ekranda OK tuşuna basılı tut.") {} }
-            } else {
-                hiddenApps.forEach { app ->
-                    item(key = "h_" + app.key) {
-                        Row_(app.label, "Göstermek için OK") {
-                            store.hidden = store.hidden - app.key; changed()
+            section("Güncelleme")
+            item {
+                val txt = when (val u = update) {
+                    UpdateState.Idle -> "Sürüm ${BuildConfig.VERSION_NAME} · Denetlemek için OK"
+                    UpdateState.Checking -> "Denetleniyor…"
+                    UpdateState.UpToDate -> "Sürüm ${BuildConfig.VERSION_NAME} · En güncel sürüm bu"
+                    is UpdateState.Available -> "Yeni sürüm ${u.release.version} · İndirip kurmak için OK"
+                    UpdateState.Downloading -> "İndiriliyor…"
+                    is UpdateState.Failed -> u.message
+                }
+                Row_("Salon'u güncelle", txt) {
+                    when (val u = update) {
+                        UpdateState.Checking, UpdateState.Downloading -> {}
+                        is UpdateState.Available -> scope.launch {
+                            update = UpdateState.Downloading
+                            runCatching { Updater.download(ctx, u.release.apkUrl) }
+                                .onSuccess { f ->
+                                    update = if (Updater.install(ctx, f)) u
+                                    else UpdateState.Failed("Önce Salon'a uygulama yükleme izni ver, sonra tekrar OK")
+                                    if (update is UpdateState.Failed) pending = u
+                                }
+                                .onFailure { update = UpdateState.Failed("İndirilemedi: bağlantıyı kontrol et") }
+                        }
+                        is UpdateState.Failed -> pending?.let { update = it } ?: run { update = UpdateState.Idle }
+                        else -> scope.launch {
+                            update = UpdateState.Checking
+                            val r = Updater.latest()
+                            store.lastUpdateCheck = System.currentTimeMillis()
+                            update = when {
+                                r == null -> UpdateState.Failed("Sürüm bilgisi alınamadı")
+                                Updater.isNewer(r.version, BuildConfig.VERSION_NAME) -> {
+                                    store.availableUpdate = r.version; UpdateState.Available(r)
+                                }
+                                else -> {
+                                    store.availableUpdate = ""; UpdateState.UpToDate
+                                }
+                            }
+                            onChanged()
                         }
                     }
+                }
+            }
+
+            section("Uygulamaları yönet")
+            item {
+                Text(
+                    "Gizlenen uygulama ana ekrandan kalkar ama TV'de durur. Kaldırılan uygulama TV'den silinir. " +
+                        "Sistem uygulamaları TV'den silinemez; bilgi ekranından \"Devre dışı bırak\" ya da bilgisayardaki " +
+                        "salon betiğiyle (\"Gereksiz uygulamaları temizle\") kaldırılabilir.",
+                    fontSize = 13.sp,
+                    color = Palette.dim,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
+                )
+            }
+            allApps.sortedBy { it.fullLabel.lowercase(TR) }.forEach { app ->
+                item(key = "a_" + app.key) {
+                    val hidden = app.key in store.hidden
+                    val kind = if (app.system) "Sistem uygulaması" else "Yüklenen uygulama"
+                    Row_(app.fullLabel, (if (hidden) "Gizli" else "Ana ekranda") + " · $kind") { managing = app }
                 }
             }
 
@@ -162,9 +230,39 @@ fun SettingsScreen(
                 }
             }
             item { Row_("Android TV ayarları", "Sistem ayarlarını aç") { open(ctx, Settings.ACTION_SETTINGS) } }
-            item { Row_("Sürüm", BuildConfig.VERSION_NAME) {} }
         }
         }
+    }
+
+    managing?.let { app ->
+        val hidden = app.key in store.hidden
+        ActionDialog(
+            title = app.fullLabel,
+            actions = buildList {
+                add((if (hidden) "Ana ekranda göster" else "Ana ekrandan gizle") to {
+                    store.hidden = if (hidden) store.hidden - app.key else store.hidden + app.key
+                    managing = null; changed()
+                })
+                if (!app.system) add("TV'den kaldır" to {
+                    managing = null
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.pkg}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                })
+                add((if (app.system) "Devre dışı bırak (bilgi ekranı)" else "Uygulama bilgileri") to {
+                    managing = null
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.pkg}"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                })
+            },
+            onDismiss = { managing = null },
+        )
     }
 
     when (editing) {

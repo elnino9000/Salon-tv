@@ -20,6 +20,7 @@ data class AppEntry(
     val fullLabel: String,
     val color: Int,        // kutu rengi (marka rengi ya da simgeden)
     val textColor: Int,
+    val system: Boolean,   // sistem uygulaması: TV'den kaldırılamaz, yalnızca devre dışı bırakılabilir
 )
 
 object AppRepo {
@@ -56,6 +57,7 @@ object AppRepo {
                 fullLabel = full,
                 color = bg,
                 textColor = brandText(ai.packageName) ?: readableOn(bg),
+                system = (ai.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
             )
             cache[key] = updated to entry
             out += entry

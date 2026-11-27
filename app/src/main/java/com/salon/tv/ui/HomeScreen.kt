@@ -1,6 +1,7 @@
 package com.salon.tv.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -33,7 +34,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -45,6 +49,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -88,6 +93,7 @@ class HomeState(
     val use24h: Boolean,
     val showMarkets: Boolean,
     val showWeather: Boolean,
+    val updateAvailable: Boolean = false,
 )
 
 @Composable
@@ -120,7 +126,7 @@ fun HomeScreen(
                     Text("◀ ▶ ile taşı · OK ile bitir", fontSize = 13.sp, color = Palette.accent, modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            AppRow(state.apps, rowState, firstTile, movingKey, onLaunch, onMenu, onMove, onMoveDone, onSettings)
+            AppRow(state.apps, state.updateAvailable, rowState, firstTile, movingKey, onLaunch, onMenu, onMove, onMoveDone, onSettings)
         }
     }
 }
@@ -177,16 +183,29 @@ private fun freshness(at: Long, now: LocalDateTime): String {
     val t = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDateTime()
     val mins = java.time.Duration.between(t, now).toMinutes()
     val hhmm = "%02d:%02d".format(t.hour, t.minute)
-    return if (mins > 10) "⚠ Bağlantı yok · $hhmm verisi" else "$hhmm itibarıyla · BIST ~15 dk gecikmeli"
+    return if (mins > 3) "⚠ Bağlantı yok · $hhmm verisi" else "● Canlı · $hhmm · BIST 15 dk gecikmeli"
 }
 
 @Composable
 private fun TickerTile(q: Quote, big: Boolean, modifier: Modifier) {
     val color = if (q.changePct >= 0) Palette.up else Palette.down
+    // Fiyat değişince kutu bir an yeşil/kırmızı parlar: verinin canlı olduğu belli olsun
+    val flash = remember(q.symbol) { Animatable(0f) }
+    var last by remember(q.symbol) { mutableStateOf(q.price) }
+    var rose by remember(q.symbol) { mutableStateOf(true) }
+    LaunchedEffect(q.price) {
+        if (q.price != last) {
+            rose = q.price > last
+            last = q.price
+            flash.snapTo(1f)
+            flash.animateTo(0f, tween(1600))
+        }
+    }
+    val tint = if (rose) Palette.up else Palette.down
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Palette.card)
+            .background(lerp(Palette.card, tint, flash.value * 0.35f))
             .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 9.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -415,6 +434,7 @@ private fun PrecipOverlay(kind: Precip) {
 @Composable
 private fun AppRow(
     apps: List<AppEntry>,
+    updateAvailable: Boolean,
     rowState: LazyListState,
     firstTile: FocusRequester,
     movingKey: String?,
@@ -458,9 +478,9 @@ private fun AppRow(
         }
         item(key = "__settings") {
             Pill(
-                text = "⚙ Ayarlar",
-                bg = Palette.cardHi,
-                fg = Palette.text,
+                text = if (updateAvailable) "⬆ Güncelle" else "⚙ Ayarlar",
+                bg = if (updateAvailable) Palette.accent else Palette.cardHi,
+                fg = if (updateAvailable) Color(0xFF3A2200) else Palette.text,
                 moving = false,
                 modifier = if (apps.isEmpty()) Modifier.focusRequester(firstTile) else Modifier,
                 onClick = onSettings,

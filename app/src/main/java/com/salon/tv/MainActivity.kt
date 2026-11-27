@@ -30,6 +30,7 @@ import com.salon.tv.data.MarketRepo
 import com.salon.tv.data.SortMode
 import com.salon.tv.data.Store
 import com.salon.tv.data.Suggest
+import com.salon.tv.data.Updater
 import com.salon.tv.data.WeatherRepo
 import com.salon.tv.ui.ActionDialog
 import com.salon.tv.ui.HomeScreen
@@ -58,9 +59,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Ekran açıkken piyasalar dakikada bir, hava durumu 10 dakikada bir yenilenir. */
-private const val MARKET_REFRESH_MS = 60_000L
-private const val WEATHER_REFRESH_MS = 10 * 60_000L
+/** Ekran açıkken piyasalar 30 saniyede, hava durumu 5 dakikada bir yenilenir. */
+private const val MARKET_REFRESH_MS = 30_000L
+private const val WEATHER_REFRESH_MS = 5 * 60_000L
 
 @Composable
 private fun SalonApp(homeEvents: SharedFlow<Unit>) {
@@ -84,6 +85,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     var weatherError by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<AppEntry?>(null) }
     var moving by remember { mutableStateOf<String?>(null) }
+    var updateVersion by remember { mutableStateOf(store.availableUpdate) }
 
     // Dakika saati (saat, öneri kartı ve hava durumu için)
     LaunchedEffect(Unit) {
@@ -99,7 +101,11 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
         now = LocalDateTime.now()
         onPauseOrDispose { }
     }
-    LaunchedEffect(resumes) { allApps = AppRepo.load(ctx) }
+    LaunchedEffect(resumes) {
+        allApps = AppRepo.load(ctx)
+        Updater.dailyCheck(store, BuildConfig.VERSION_NAME)
+        updateVersion = store.availableUpdate
+    }
     LaunchedEffect(allApps, version) { if (moving == null) apps = AppRepo.sort(allApps, store) }
 
     // Piyasa ve hava durumu: yalnızca ekran görünürken; geri dönünce hemen yenilenir
@@ -184,7 +190,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     val theme = remember(version) { store.theme }
     SalonTheme(theme = theme) {
         if (settingsOpen) {
-            SettingsScreen(store, allApps, onChanged = { version++ })
+            SettingsScreen(store, allApps, onChanged = { version++; updateVersion = store.availableUpdate })
         } else {
             HomeScreen(
                 state = HomeState(
@@ -199,6 +205,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
                     use24h = store.use24h,
                     showMarkets = store.showMarkets,
                     showWeather = store.showWeather,
+                    updateAvailable = updateVersion.isNotEmpty() && Updater.isNewer(updateVersion, BuildConfig.VERSION_NAME),
                 ),
                 rowState = row,
                 firstTile = firstTile,

@@ -9,7 +9,7 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 ## Ekranda ne var
 
 **Sol sütun: saat ve piyasalar**
-- Büyük serif saat. Dakika değişince rakam kayarak gelir. Altında selamlama ve tarih.
+- Büyük serif saat. Dakika değişince rakam kayarak gelir. Altında selamlama ("İyi akşamlar, Onur") ve tarih.
 - Dolar, euro, gram altın ve BIST 100 kutuları. Her kutuda günlük değişim ve gün içi grafik var. En fazla 6 sembol eklenebilir: `THYAO.IS`, `BTC-USD`, `GC=F`…
 - BIST seansının açık mı kapalı mı olduğu ve verinin kaç dakikalık olduğu gösterilir. Bağlantı koparsa uyarı çıkar.
 
@@ -30,7 +30,7 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 
 **Ayrıca**
 - **Hız:** son piyasa ve hava verisi saklanır, açılışta ağ beklenmeden anında görünür.
-- **Yenileme sıklığı:** ekran açıkken piyasalar dakikada bir, hava durumu 10 dakikada bir yenilenir. Bir uygulamadan dönünce de hemen tazelenir. Ekran kapalıyken hiçbir şey çekilmez.
+- **Canlı veri:** ekran açıkken piyasalar 30 saniyede, hava durumu 5 dakikada bir yenilenir. Fiyat değişince kutu bir an yeşil ya da kırmızı parlar. Bir uygulamadan dönünce veriler hemen tazelenir; ekran kapalıyken hiçbir şey çekilmez.
 - **Temalar:** Bordo (varsayılan), Gece mavisi, Orman yeşili.
 - **HOME tuşu:** Google TV'nin kendi ana ekranı kapatılmaz. Küçük bir erişilebilirlik hizmeti ("Salon: HOME tuşu") yalnızca HOME tuşunu dinler ve ekrandaki içeriği okumaz.
 - **Ekran koruyucu:** siyah zeminde saat, hava durumu ve piyasa özeti. Ekran yanmasın diye dakikada bir yer değiştirir.
@@ -41,33 +41,59 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 ![Gece mavisi tema](docs/ana-ekran-gece.png)
 </details>
 
-## Kurulum
+## Kurulum (Wi‑Fi ile)
 
-Bilgisayarda [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) kurulu olmalı.
+Kablo gerekmez. Bilgisayar ve TV aynı Wi‑Fi'da olmalı.
 
-1. TV'de geliştirici seçeneklerini aç: **Ayarlar › Sistem › Hakkında › Android TV OS derlemesi**'ne 7 kez bas.
-2. **Ayarlar › Sistem › Geliştirici seçenekleri**'nden **USB hata ayıklama**'yı (ve varsa **Kablosuz hata ayıklama**'yı) aç.
-3. TV'nin IP adresini öğren: **Ayarlar › Ağ ve İnternet**.
-4. Bilgisayarda şunu çalıştır:
+**TV'de bir kez yapılacaklar**
+1. **Ayarlar › Sistem › Hakkında › Android TV OS derlemesi**'ne 7 kez bas. "Artık geliştiricisiniz" yazısı çıkar.
+2. **Ayarlar › Sistem › Geliştirici seçenekleri** › **USB hata ayıklama**'yı aç.
+3. TV'nin IP adresine bak: **Ayarlar › Ağ ve İnternet** › bağlı olduğun Wi‑Fi (ör. `192.168.1.50`).
 
-   ```bash
-   ./install.sh 192.168.1.50
-   ```
+**Bilgisayarda**
+1. [Releases](../../releases/latest) sayfasından **Salon-araclar.zip**'i indir ve bir klasöre aç.
+2. Betiği çalıştır:
+   - **Windows:** `salon.bat` dosyasına çift tıkla.
+   - **Mac / Linux:** terminalde `./salon.sh` yaz.
+3. Betik `adb` aracı yoksa kendisi indirir, sonra TV'nin IP adresini sorar. TV'de "hata ayıklamaya izin verilsin mi?" sorusu çıkınca **Her zaman izin ver**'i seç.
+4. Menüden **1) Salon'u kur** seç. Salon kurulur, HOME tuşu Salon'u açar, ekran koruyucu ayarlanır.
 
-   TV'de çıkan "USB hata ayıklamaya izin verilsin mi?" sorusunu onayla. Betik son sürümü indirir, kurar, HOME tuşu hizmetini açar ve ekran koruyucuyu ayarlar.
+```
+──── Salon TV araçları ────
+  1) Salon'u kur / güncelle
+  2) Gereksiz uygulamaları temizle
+  3) TV'yi hızlandır
+  4) Reklamlı Google TV ana ekranını tamamen kapat
+  5) Yapılanları geri al
+  6) Salon'u kaldır
+```
 
-5. İşin bitince istersen hata ayıklamayı tekrar kapat.
+> Yeni Google TV'lerde bağlantı kurulamazsa betik **Kablosuz hata ayıklama** eşlemesine geçer. TV'de **Geliştirici seçenekleri › Kablosuz hata ayıklama › Cihazı eşleme kodu ile eşle** ekranındaki IP:port ve 6 haneli kodu yazman yeterli.
 
-Kaldırmak için `./uninstall.sh 192.168.1.50` komutunu çalıştır. HOME tuşu yine Google TV ana ekranını açar.
+**Bilgisayarsız kurulum.** TV'de Play Store'dan **Downloader** uygulamasını kur. Adres kısmına `github.com/elnino9000/salon-tv/releases/latest/download/Salon.apk` yaz ve indirilen dosyayı kur. Sonra Salon'da **⚙ Ayarlar › Erişilebilirlik hizmeti**'nden "Salon: HOME tuşu"nu aç. Bu yolla 2–4 arasındaki temizlik ve reklamsız mod seçenekleri kullanılamaz.
 
-> ADB olmadan da kurabilirsin: APK'yı "Downloader" gibi bir uygulamayla yükle. Sonra Salon'da **⚙ Salon ayarları › Erişilebilirlik hizmeti**'nden "Salon: HOME tuşu" hizmetini elle aç.
+**Güncelleme.** Yeni sürüm çıkınca ana ekrandaki ⚙ kutusu **⬆ Güncelle** olur. OK'a basınca Salon kendini indirip kurar. Ayarlar'daki "Salon'u güncelle" satırından elle de denetlenebilir.
+
+İşin bitince güvenlik için TV'de geliştirici seçeneklerindeki hata ayıklamayı kapatabilirsin.
+
+## Reklamlar, gereksiz uygulamalar ve hız
+
+| Menü | Ne yapar | Geri alınır mı |
+| --- | --- | --- |
+| **2) Gereksiz uygulamaları temizle** | Google ortam modu, öneri servisleri, Play Oyunlar, YouTube Music/Kids, önceden yüklü yayın uygulamaları gibi bilinenleri tek tek sorar. İstersen sonradan yüklediğin uygulamaları da sorar. | Sistem uygulamaları evet (5). Sonradan yüklenenler Play Store'dan yeniden kurulur. |
+| **3) TV'yi hızlandır** | Animasyonları 2 kat hızlandırır, önbellekleri temizler, arka plandaki uygulamaları kapatır. | Evet (5) |
+| **4) Reklamlı ana ekranı kapat** | Google TV'nin kendi ana ekranını (öneriler, reklamlar) devre dışı bırakır. TV açılınca ve HOME'a basınca yalnızca Salon gelir. | Evet (5) |
+
+Kaldırılan sistem uygulamaları cihazdan silinmez, yalnızca kullanıcıdan kaldırılır. Bu yüzden **5) Yapılanları geri al** hepsini geri getirir. Kayıt, betiğin yanındaki `salon-kaldirilanlar.txt` dosyasında tutulur.
+
+TV'nin içinden de yönetebilirsin: **⚙ Ayarlar › Uygulamaları yönet** bölümünde her uygulamayı ana ekrandan gizleyebilir, TV'den kaldırabilir ya da sistem uygulamasıysa **Devre dışı bırak** ekranını açabilirsin.
 
 ## Kumanda
 
 | Tuş | Ne yapar |
 | --- | --- |
 | OK | Uygulamayı ya da orta karttaki öneriyi açar |
-| OK'a basılı tut | Menü: Aç, Taşı, Gizle, Bilgi, Kaldır |
+| OK'a basılı tut | Menü: Aç, Taşı, Gizle, Uygulama bilgileri, Kaldır |
 | Yukarı / Aşağı | Alt sıra ile orta kart arasında geçer |
 | Sol / Sağ (taşırken) | Kutuyu kaydırır. OK ya da Geri ile biter |
 | HOME | Salon'a döner ve en başa gider |
@@ -110,6 +136,8 @@ JDK 17 ve Android SDK gerekir.
 | `data/Apps.kt` | Kurulu uygulamaları listeleme, sıralama, açma |
 | `data/Weather.kt` | Open-Meteo |
 | `data/Markets.kt` | Yahoo Finance, gram altın |
+| `data/Updater.kt` | GitHub Releases'tan uygulama içi güncelleme |
+| `salon.sh`, `salon.ps1`, `salon.bat` | Wi‑Fi ile kurulum, temizlik, hızlandırma, reklamsız mod |
 | `HomeKeyService.kt` | HOME tuşunu yakalayan erişilebilirlik hizmeti |
 | `ClockDream.kt` | Ekran koruyucu |
 

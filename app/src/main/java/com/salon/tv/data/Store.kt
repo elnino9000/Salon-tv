@@ -25,7 +25,7 @@ class Store(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("salon", Context.MODE_PRIVATE)
 
     var name: String
-        get() = p.getString("name", "") ?: ""
+        get() = p.getString("name", "Onur") ?: "Onur"
         set(v) = p.edit().putString("name", v.trim()).apply()
 
     var city: String
@@ -113,6 +113,15 @@ class Store(context: Context) {
     var weatherCache: String
         get() = p.getString("weatherCache", "") ?: ""
         set(v) = p.edit().putString("weatherCache", v).apply()
+
+    var lastUpdateCheck: Long
+        get() = p.getLong("updCheck", 0L)
+        set(v) = p.edit().putLong("updCheck", v).apply()
+
+    /** Bulunan yeni sürüm ("0.1.7"); yoksa boş. */
+    var availableUpdate: String
+        get() = p.getString("updVer", "") ?: ""
+        set(v) = p.edit().putString("updVer", v).apply()
 
     /** Ekran koruyucu için kısa piyasa özeti. */
     var lastMarketLine: String

@@ -36,7 +36,7 @@ class ScreenshotTest {
     private val now = LocalDateTime.of(2026, 11, 27, 20, 41)
 
     private fun app(label: String, bg: Long, fg: Long = 0xFFFFFFFF) =
-        AppEntry("p.$label/a", "p.$label", "a", label, label, bg.toInt(), fg.toInt())
+        AppEntry("p.$label/a", "p.$label", "a", label, label, bg.toInt(), fg.toInt(), system = false)
 
     private val apps = listOf(
         app("Netflix", 0xFFB20710), app("YouTube", 0xFFFFFFFF, 0xFFE0281E), app("TOD", 0xFFF0A030, 0xFF2B1600),
@@ -73,7 +73,7 @@ class ScreenshotTest {
                     now = now, apps = apps,
                     pick = Suggest.Pick(apps[0], "Cuma akşamı favorin", "Mısırlar hazırsa başlayalım", 4),
                     quotes = quotes, quotesAt = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
-                    weather = weather, weatherError = null, name = "Deniz",
+                    weather = weather, weatherError = null, name = "Onur",
                     use24h = true, showMarkets = true, showWeather = true,
                 ),
                 rememberLazyListState(), remember { FocusRequester() }, null,
