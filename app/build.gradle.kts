@@ -31,7 +31,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: kod küçültme ve optimizasyon. Compose arayüzleri bunsuz belirgin şekilde yavaş çalışır.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("salon")
         }
         debug {
@@ -64,6 +67,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.zxing:core:3.5.3") // telefon paneli için QR kod
     implementation("io.coil-kt:coil-compose:2.7.0") // YouTube/Netflix görselleri
+    implementation("com.squareup.okhttp3:okhttp:4.12.0") // görsel isteklerine kimlik eklemek için
     implementation("androidx.compose.material:material-icons-core") // ayarlar dişlisi vb.
 
     testImplementation("junit:junit:4.13.2")

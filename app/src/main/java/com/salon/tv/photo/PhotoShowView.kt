@@ -48,6 +48,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     private var photos: List<Photo> = emptyList()
     private val recent = ArrayDeque<String>()
     private var running = false
+    private var failures = 0
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -61,7 +62,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0x99000000.toInt(), 0x00000000))
         }, LayoutParams(MATCH_PARENT, dp(200), Gravity.BOTTOM))
 
-        val font = runCatching { ResourcesCompat.getFont(context, R.font.outfit) }.getOrNull() ?: Typeface.DEFAULT
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.manrope) }.getOrNull() ?: Typeface.DEFAULT
         fun style(t: TextView, size: Float, alpha: Float) {
             t.typeface = font; t.textSize = size; t.setTextColor(Color.WHITE); t.alpha = alpha
             t.setShadowLayer(12f, 0f, 2f, 0x99000000.toInt()); t.maxLines = 1
@@ -129,10 +130,18 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             .data(Photos.sized(p, maxOf(resources.displayMetrics.widthPixels, display?.mode?.physicalWidth ?: 0)))
             .target(
                 onSuccess = { d ->
+                    failures = 0
                     back.setImageDrawable(d)
                     show(back, p)
                 },
-                onError = { handler.postDelayed(::next, 3_000) },
+                onError = {
+                    // Ekran siyah kalmasın: art arda yüklenemezse nedenini yaz, denemeye devam et
+                    if (++failures >= 4) {
+                        title.text = "Fotoğraflar yüklenemedi"
+                        credit.text = "İnternet bağlantısını kontrol et · yeniden deneniyor"
+                    }
+                    handler.postDelayed(::next, if (failures >= 4) 15_000 else 2_000)
+                },
             )
             .build()
         context.imageLoader.enqueue(req)

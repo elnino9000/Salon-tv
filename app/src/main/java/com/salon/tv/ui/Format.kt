@@ -69,3 +69,22 @@ fun views(n: Long): String = when {
     n > 0 -> "$n görüntüleme"
     else -> ""
 }
+
+/**
+ * BÜYÜK HARFLE YAZILMIŞ BAŞLIKLARI ("PANİK ARTIYOR! ÜST ÜSTE…") cümle düzenine çevirir: "Panik artıyor! Üst üste…".
+ * Çoğunluğu küçük harf olan başlıklara dokunmaz.
+ */
+fun calmTitle(s: String): String {
+    val letters = s.filter { it.isLetter() }
+    if (letters.length < 8 || letters.count { it.isUpperCase() } < letters.length * 0.6) return s.trim()
+    val lower = s.lowercase(TR)
+    val sb = StringBuilder(lower.length)
+    var capNext = true
+    for (c in lower) {
+        if (capNext && c.isLetter()) { sb.append(c.toString().uppercase(TR)); capNext = false } else sb.append(c)
+        if (c == '.' || c == '!' || c == '?' || c == '|' || c == ':') capNext = true
+    }
+    return sb.toString().replace(Regex("\\s+"), " ").trim()
+}
+
+fun imdb(v: Double): String = "%.1f".format(TR, v)

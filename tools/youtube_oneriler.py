@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""YouTube'da Türkiye için güncel, çok izlenen videoları kategorilere göre toplar → youtube-tr.json
+"""YouTube'da Türkiye'nin son 1–2 günlük gündemi: en çok izlenen yeni videolar → youtube-tr.json
 
 GitHub Actions bunu ~20 dakikada bir çalıştırır ve sonucu `veri` dalına koyar; TV yalnızca bu
 küçük dosyayı indirir. API anahtarı gerekmez: YouTube aramasının "yükleme tarihi" ve
@@ -19,15 +19,16 @@ from datetime import datetime, timezone
 TODAY = "CAMSBAgCEAE"  # bugün yüklenen + izlenmeye göre
 WEEK = "CAMSBAgDEAE"   # bu hafta yüklenen + izlenmeye göre
 
-# kategori: (görünen ad, aramalar, filtre). "Dünya" dışındakiler yalnızca Türkçe başlıklar.
+# kategori: (görünen ad, aramalar, filtre). Yalnızca Türkçe başlıklar.
 CATEGORIES = {
     "gundem": ("Gündem", ["son dakika", "gündem haber"], TODAY),
     "futbol": ("Futbol", ["maç özeti", "süper lig", "futbol gündem"], TODAY),
     "finans": ("Finans", ["borsa altın dolar", "ekonomi yorum"], TODAY),
-    "dunya": ("Dünya", ["dünya gündemi", "world news today"], TODAY),
-    "gezi": ("Gezi", ["gezi vlog", "seyahat vlog"], WEEK),
-    "yemek": ("Yemek", ["yemek tarifi", "sokak lezzetleri"], WEEK),
-    "teknoloji": ("Teknoloji", ["teknoloji inceleme", "yapay zeka"], WEEK),
+    "dunya": ("Dünya", ["dünya gündemi", "dünyadan haberler"], TODAY),
+    "gezi": ("Gezi", ["gezi vlog", "seyahat vlog"], TODAY),
+    "yemek": ("Yemek", ["yemek tarifi", "sokak lezzetleri"], TODAY),
+    "teknoloji": ("Teknoloji", ["teknoloji", "yapay zeka"], TODAY),
+    "eglence": ("Eğlence", ["dizi fragman", "müzik klip"], TODAY),
 }
 # "Türkiye'de bugün çok izlenen" havuzunu genişleten genel aramalar
 GENERAL = ["türkiye", "haber", "maç", "dizi", "klip"]
@@ -116,10 +117,12 @@ def clean(v: dict):
         title = "".join(r.get("text", "") for r in v["title"]["runs"])
         if "#shorts" in title.lower():
             return None
+        owner = v["ownerText"]["runs"][0]
         return {
             "id": v["videoId"],
             "title": title,
-            "ch": v["ownerText"]["runs"][0]["text"],
+            "ch": owner["text"],
+            "chId": owner.get("navigationEndpoint", {}).get("browseEndpoint", {}).get("browseId", ""),
             "views": views(v.get("viewCountText", {}).get("simpleText", "")),
             "hours": round(h, 1),
             "len": length,
@@ -129,41 +132,38 @@ def clean(v: dict):
 
 
 def main() -> None:
-    out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "categories": {}, "trending": []}
-    today_pool = {}
+    pool = {}
     for key, (label, queries, sp) in CATEGORIES.items():
-        seen = {}
         for q in queries:
             for raw in fetch(q, sp):
                 v = clean(raw)
-                if v and key != "dunya" and not turkish(v["title"]):
+                if not v or v["hours"] > 48 or not turkish(v["title"]):
                     continue
-                if v and v["id"] not in seen:
-                    seen[v["id"]] = v
-            time.sleep(1.5)
-        vids = sorted(seen.values(), key=lambda x: -x["views"])[:15]
-        out["categories"][key] = {"label": label, "videos": vids}
-        if sp == TODAY and key != "dunya":
-            for v in vids:
-                today_pool[v["id"]] = dict(v, cat=label)
-        print(f"{label}: {len(vids)}", file=sys.stderr)
+                pool.setdefault(v["id"], dict(v, cat=label))
+            time.sleep(1.0)
+        print(f"{label}: {sum(1 for v in pool.values() if v['cat'] == label)}", file=sys.stderr)
     for q in GENERAL:
         for raw in fetch(q, TODAY):
             v = clean(raw)
-            if v and turkish(v["title"]):
-                today_pool.setdefault(v["id"], dict(v, cat=""))
-        time.sleep(1.5)
-    # Aynı kanaldan (ör. bir dizinin üç bölümü) yalnızca en çok izlenen video
-    by_channel = {}
-    for v in sorted(today_pool.values(), key=lambda x: -x["views"]):
-        by_channel.setdefault(v["ch"], v)
-    out["trending"] = list(by_channel.values())[:20]
-    total = sum(len(c["videos"]) for c in out["categories"].values())
-    if total < 15:
-        sys.exit(f"Çok az video bulundu ({total}); YouTube sayfa yapısı değişmiş olabilir.")
+            if v and v["hours"] <= 48 and turkish(v["title"]):
+                pool.setdefault(v["id"], dict(v, cat="Gündem"))
+        time.sleep(1.0)
+    # En çok izlenenden aza; her kanaldan tek video, her kategoriden en fazla 8 (çeşitlilik)
+    out, by_channel, per_cat = [], set(), {}
+    for v in sorted(pool.values(), key=lambda x: -x["views"]):
+        if v["ch"] in by_channel or per_cat.get(v["cat"], 0) >= 8:
+            continue
+        by_channel.add(v["ch"])
+        per_cat[v["cat"]] = per_cat.get(v["cat"], 0) + 1
+        out.append(v)
+        if len(out) >= 40:
+            break
+    if len(out) < 10:
+        sys.exit(f"Çok az video bulundu ({len(out)}); YouTube sayfa yapısı değişmiş olabilir.")
     with open(sys.argv[1], "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"toplam {total}, trend {len(out['trending'])}", file=sys.stderr)
+        json.dump({"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "trending": out},
+                  f, ensure_ascii=False, separators=(",", ":"))
+    print(f"gündem: {len(out)} video", file=sys.stderr)
 
 
 if __name__ == "__main__":

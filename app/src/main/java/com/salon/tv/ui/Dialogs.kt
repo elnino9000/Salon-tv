@@ -21,6 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
@@ -40,11 +43,18 @@ fun ActionDialog(
     onDismiss: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
+    // Menü OK'a basılı tutularak açılır. Tuş bırakıldığında gelen "bırakma" olayı ve basılı tutarken
+    // gelen tekrarlar, menüdeki ilk seçeneği tetiklemesin: yeni bir tuş basışı gelene kadar hepsini yut.
+    var armed by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .width(360.dp)
                 .background(Palette.card, RoundedCornerShape(20.dp))
+                .onPreviewKeyEvent { e ->
+                    if (armed) return@onPreviewKeyEvent false
+                    if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed = true; false } else true
+                }
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

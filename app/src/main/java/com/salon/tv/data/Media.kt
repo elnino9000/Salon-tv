@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Xml
+import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -14,52 +15,48 @@ import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.OffsetDateTime
 
-// ----------------------------------------------------------------- YouTube
+// ================================================================= YouTube
 
+@Immutable
 data class YtChannel(val id: String, val name: String)
 
+@Immutable
 data class YtVideo(
     val id: String,
     val title: String,
     val channel: String,
+    val channelId: String,
     val published: OffsetDateTime,
     val views: Long,
-    val category: String = "", // keşif listesinden geldiyse: "Futbol", "Gezi"…
 ) {
-    val thumb get() = "https://i.ytimg.com/vi/$id/mqdefault.jpg"
     val hq get() = "https://i.ytimg.com/vi/$id/hqdefault.jpg"
     val maxres get() = "https://i.ytimg.com/vi/$id/maxresdefault.jpg"
 }
 
 /**
- * Takip edilen kanalların son videoları. YouTube'un herkese açık RSS akışı kullanılır;
- * hesap ya da API anahtarı gerekmez. (YouTube izleme geçmişini başka uygulamalara vermez.)
+ * YouTube (hesap ya da API anahtarı olmadan):
+ * - kanal akışları (RSS) — takip edilen ve sık izlenen kanallar
+ * - arama ("bu hafta yüklenen + izlenmeye göre") — ilgi alanları
+ * YouTube izleme geçmişini başka uygulamalara vermez; Salon kendi açtığın videolardan öğrenir.
  */
 object YouTube {
     const val PKG = "com.google.android.youtube.tv"
+    private const val WEEK_BY_VIEWS = "CAMSBAgDEAE"
 
-    suspend fun latest(channels: List<YtChannel>, opens: Map<String, Int>): List<YtVideo> = coroutineScope {
-        channels.map { c -> async { runCatching { feed(c.id) }.getOrDefault(emptyList()) } }
-            .awaitAll().flatten()
-            // Sık açtığın kanallar bir gün öne alınır; gerisi en yeniden eskiye
-            .sortedByDescending { v -> v.published.toEpochSecond() + 86_400L * minOf(opens[v.channel] ?: 0, 3) }
-            .distinctBy { it.id }
-            .take(24)
+    suspend fun channels(ids: List<String>): List<YtVideo> = coroutineScope {
+        ids.distinct().take(10).map { id -> async { runCatching { feed(id) }.getOrDefault(emptyList()) } }.awaitAll().flatten()
     }
 
     private suspend fun feed(channelId: String): List<YtVideo> = withContext(Dispatchers.IO) {
         val c = URL("https://www.youtube.com/feeds/videos.xml?channel_id=$channelId").openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 15_000
-        try {
-            c.inputStream.use { parse(it) }
-        } finally {
-            c.disconnect()
-        }
+        try { c.inputStream.use { parseFeed(it, channelId) } } finally { c.disconnect() }
     }
 
-    private fun parse(input: java.io.InputStream): List<YtVideo> {
+    private fun parseFeed(input: java.io.InputStream, channelId: String): List<YtVideo> {
         val p = Xml.newPullParser()
         p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         p.setInput(input, "UTF-8")
@@ -86,7 +83,7 @@ object YouTube {
                     if (p.name == "entry") {
                         inEntry = false
                         if (id.isNotEmpty() && !short && !title.contains("#shorts", ignoreCase = true)) runCatching {
-                            out += YtVideo(id, title.trim(), author, OffsetDateTime.parse(published), views)
+                            out += YtVideo(id, title.trim(), author, channelId, OffsetDateTime.parse(published), views)
                         }
                     }
                     tag = ""
@@ -96,21 +93,89 @@ object YouTube {
         return out
     }
 
+    /** Bu hafta yüklenen, en çok izlenen videolar (kısa videolar ve canlı yayınlar hariç). */
+    suspend fun search(query: String): List<YtVideo> = withContext(Dispatchers.IO) {
+        val url = "https://www.youtube.com/results?search_query=" + URLEncoder.encode(query, "UTF-8") + "&sp=$WEEK_BY_VIEWS&gl=TR&hl=tr"
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000; c.readTimeout = 20_000
+        c.setRequestProperty("User-Agent", "Mozilla/5.0")
+        c.setRequestProperty("Accept-Language", "tr-TR")
+        c.setRequestProperty("Cookie", "SOCS=CAI; CONSENT=YES+")
+        val html = try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+        val i = html.indexOf("var ytInitialData = ")
+        if (i < 0) return@withContext emptyList()
+        val data = JSONObject(html.substring(i + 20, html.indexOf(";</script>", i)))
+        val now = OffsetDateTime.now()
+        val out = ArrayList<YtVideo>()
+        walk(data) { v ->
+            runCatching {
+                val length = v.optJSONObject("lengthText")?.optString("simpleText") ?: return@runCatching
+                val pub = v.optJSONObject("publishedTimeText")?.optString("simpleText") ?: return@runCatching
+                if ("yayınlandı" in pub) return@runCatching
+                val sec = length.split(':').fold(0) { a, s -> a * 60 + s.toInt() }
+                if (sec < 120 || sec > 75 * 60) return@runCatching
+                val hours = hoursAgo(pub) ?: return@runCatching
+                val owner = v.getJSONObject("ownerText").getJSONArray("runs").getJSONObject(0)
+                val chId = owner.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId") ?: ""
+                val runs = v.getJSONObject("title").getJSONArray("runs")
+                val title = (0 until runs.length()).joinToString("") { runs.getJSONObject(it).optString("text") }
+                val views = v.optJSONObject("viewCountText")?.optString("simpleText")?.filter(Char::isDigit)?.toLongOrNull() ?: 0
+                out += YtVideo(v.getString("videoId"), title, owner.getString("text"), chId, now.minusMinutes((hours * 60).toLong()), views)
+            }
+        }
+        out
+    }
+
+    private fun walk(o: Any?, on: (JSONObject) -> Unit) {
+        when (o) {
+            is JSONObject -> {
+                o.optJSONObject("videoRenderer")?.let(on)
+                val keys = o.keys()
+                while (keys.hasNext()) walk(o.opt(keys.next()), on)
+            }
+            is JSONArray -> for (k in 0 until o.length()) walk(o.opt(k), on)
+        }
+    }
+
+    private val AGE = listOf("dakika" to 1 / 60.0, "dk" to 1 / 60.0, "saat" to 1.0, "sa." to 1.0, "gün" to 24.0, "hafta" to 168.0, "ay" to 720.0, "yıl" to 8760.0)
+
+    private fun hoursAgo(text: String): Double? {
+        val m = Regex("(\\d+)\\s*(\\S+)").find(text) ?: return null
+        val n = m.groupValues[1].toDouble()
+        return AGE.firstOrNull { m.groupValues[2].startsWith(it.first) }?.let { n * it.second }
+    }
+
+    private val STOP = setOf(
+        "için", "nasıl", "neden", "nedir", "olan", "gibi", "kadar", "daha", "bunu", "şimdi", "bütün", "yeni", "türkiye",
+        "video", "vlog", "bölüm", "full", "with", "from", "this", "that", "your", "what", "about", "oldu", "olur", "olacak",
+        "hakkında", "herkes", "artık", "sonra", "önce", "büyük", "küçük", "gerçek", "inanılmaz", "mutlaka",
+    )
+
+    /** Son açtığın video başlıklarından ilgi alanları: en sık geçen ikili ve tekli sözcükler. */
+    fun autoInterests(titles: List<String>): List<String> {
+        val words = titles.map { t ->
+            t.lowercase(java.util.Locale.forLanguageTag("tr")).replace(Regex("[^\\p{L}\\p{N} ]"), " ")
+                .split(' ').filter { it.length >= 4 && it !in STOP && it.any(Char::isLetter) }
+        }
+        val pairs = words.flatMap { w -> w.zipWithNext { a, b -> "$a $b" }.distinct() }.groupingBy { it }.eachCount()
+        val singles = words.flatMap { it.distinct() }.groupingBy { it }.eachCount()
+        val picked = pairs.filter { it.value >= 2 }.entries.sortedByDescending { it.value }.map { it.key }.take(2).toMutableList()
+        singles.filter { it.value >= 2 }.entries.sortedByDescending { it.value }.map { it.key }
+            .filter { s -> picked.none { s in it } }.take(3 - picked.size).let(picked::addAll)
+        return picked
+    }
+
     /** "@kanal", kanal bağlantısı ya da "UC…" kimliğinden kanalı bulur. */
     suspend fun resolve(input: String): YtChannel = withContext(Dispatchers.IO) {
         val q = input.trim().removeSuffix("/")
-        val direct = Regex("(UC[A-Za-z0-9_-]{22})").find(q)?.value
-        val id = direct ?: run {
+        val id = Regex("(UC[A-Za-z0-9_-]{22})").find(q)?.value ?: run {
             val handle = Regex("@[A-Za-z0-9._-]+").find(q)?.value ?: ("@" + q.substringAfterLast('/').removePrefix("@"))
             findChannelId("https://www.youtube.com/$handle") ?: error("Kanal bulunamadı: $input")
         }
-        val name = runCatching {
-            val c = URL("https://www.youtube.com/feeds/videos.xml?channel_id=$id").openConnection() as HttpURLConnection
-            c.connectTimeout = 10_000; c.readTimeout = 15_000
-            c.inputStream.bufferedReader().use { r ->
-                Regex("<title>([^<]*)</title>").find(r.readText())?.groupValues?.get(1)
-            }
-        }.getOrNull() ?: error("Kanalın videoları alınamadı")
+        val c = URL("https://www.youtube.com/feeds/videos.xml?channel_id=$id").openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000; c.readTimeout = 15_000
+        val name = c.inputStream.bufferedReader().use { r -> Regex("<title>([^<]*)</title>").find(r.readText())?.groupValues?.get(1) }
+            ?: error("Kanalın videoları alınamadı")
         YtChannel(id, android.text.Html.fromHtml(name, 0).toString())
     }
 
@@ -130,106 +195,80 @@ object YouTube {
                     if (n < 0) break
                     acc.append(buf, 0, n)
                     re.find(acc)?.let { m -> return m.groupValues[1].ifEmpty { m.groupValues[2] } }
-                    if (acc.length > 200_000) acc.delete(0, acc.length - 200) // eşleşme sınırda bölünmesin
+                    if (acc.length > 200_000) acc.delete(0, acc.length - 200)
                 }
             }
-        } finally {
-            c.disconnect()
-        }
+        } finally { c.disconnect() }
         return null
     }
 
     fun open(ctx: Context, v: YtVideo) {
-        val uri = Uri.parse("https://www.youtube.com/watch?v=${v.id}")
-        val i = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${v.id}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { ctx.startActivity(Intent(i).setPackage(PKG)) }.recoverCatching { ctx.startActivity(i) }
     }
 }
 
 /**
- * Türkiye'de güncel, çok izlenen videolar (kategorilere göre). GitHub Actions ~20 dakikada bir
- * tools/youtube_oneriler.py ile hazırlayıp `veri` dalına koyar; TV yalnızca bu küçük JSON'u indirir.
+ * Türkiye'de son 1–2 günün gündemi: GitHub Actions ~20 dakikada bir tools/youtube_oneriler.py ile
+ * hazırlayıp `veri` dalına koyar; TV yalnızca bu küçük JSON'u indirir.
  */
-class Discover(val trending: List<YtVideo>, val categories: Map<String, List<YtVideo>>, val updated: OffsetDateTime)
+object Trending {
+    const val URL_JSON = "https://raw.githubusercontent.com/${Updater.REPO}/veri/youtube-tr.json"
 
-object Discovery {
-    fun parse(o: JSONObject): Discover {
+    fun parse(o: JSONObject): List<YtVideo> {
         val updated = runCatching { OffsetDateTime.parse(o.getString("updated")) }.getOrDefault(OffsetDateTime.now())
-        fun list(a: JSONArray?, cat: String): List<YtVideo> = a?.let { arr ->
-            List(arr.length()) { i ->
-                val v = arr.getJSONObject(i)
-                YtVideo(
-                    id = v.getString("id"), title = v.getString("title"), channel = v.getString("ch"),
-                    published = updated.minusMinutes((v.optDouble("hours", 0.0) * 60).toLong()),
-                    views = v.optLong("views"), category = v.optString("cat").ifEmpty { cat },
-                )
-            }
-        } ?: emptyList()
-        val cats = o.optJSONObject("categories")
-        return Discover(
-            trending = list(o.optJSONArray("trending"), ""),
-            categories = cats?.keys()?.asSequence()?.associateWith { k ->
-                val c = cats.getJSONObject(k)
-                list(c.optJSONArray("videos"), c.optString("label"))
-            } ?: emptyMap(),
-            updated = updated,
-        )
+        val a = o.optJSONArray("trending") ?: return emptyList()
+        return List(a.length()) { i ->
+            val v = a.getJSONObject(i)
+            YtVideo(
+                v.getString("id"), v.getString("title"), v.getString("ch"), v.optString("chId"),
+                updated.minusMinutes((v.optDouble("hours", 0.0) * 60).toLong()), v.optLong("views"),
+            )
+        }
     }
 }
 
-// ----------------------------------------------------------------- Netflix
+// ================================================================= Netflix
 
-data class NfTitle(val rank: Int, val id: String, val title: String, val season: String, val image: String, val logo: String, val tv: Boolean)
+@Immutable
+data class NfTitle(
+    val id: String,
+    val list: String,   // tr_tv, tr_film, world_tv, world_film, picks
+    val rank: Int,
+    val tv: Boolean,
+    val name: String,
+    val desc: String,
+    val genre: String,
+    val age: String,
+    val year: String,
+    val seasons: Int,
+    val imdb: Double?,
+    val art: String,
+    val logo: String,
+)
 
 /**
- * Netflix Türkiye haftalık Top 10. Liste Netflix'in Tudum sayfasından GitHub Actions ile
- * haftada bir çıkarılır (tools/netflix_top10.py) ve depodaki küçük bir JSON'dan okunur.
+ * Netflix: Türkiye ve Dünya Top 10, rastgele öneriler; Türkçe ad, açıklama, tür, sezon, IMDb puanıyla.
+ * GitHub Actions her gün tools/netflix_top10.py ile hazırlar (veri/netflix-tr.json).
  */
 object Netflix {
     const val PKG = "com.netflix.ninja"
-    private const val URL_JSON = "https://raw.githubusercontent.com/${Updater.REPO}/main/veri/netflix-tr.json"
+    const val URL_JSON = "https://raw.githubusercontent.com/${Updater.REPO}/main/veri/netflix-tr.json"
 
-    suspend fun top(): List<NfTitle> {
-        val o = Net.json(URL_JSON)
-        fun list(key: String, tv: Boolean): List<NfTitle> {
-            val a = o.optJSONArray(key) ?: JSONArray()
-            return List(a.length()) { i ->
-                val x = a.getJSONObject(i)
-                val raw = x.getString("title")
-                // "Ethos: Season 2" → "Ethos" + "2. sezon"
-                val m = Regex("^(.*?):\\s*(Season|Part|Volume)\\s*(\\d+)$").find(raw)
-                val limited = raw.endsWith(": Limited Series")
-                NfTitle(
-                    rank = x.getInt("rank"),
-                    id = x.getString("id"),
-                    title = m?.groupValues?.get(1) ?: raw.removeSuffix(": Limited Series"),
-                    season = when {
-                        m != null -> "${m.groupValues[3]}. " + if (m.groupValues[2] == "Season") "sezon" else "bölüm"
-                        limited -> "Mini dizi"
-                        tv -> "Dizi"
-                        else -> "Film"
-                    },
-                    image = x.optString("image"),
-                    logo = x.optString("logo"),
-                    tv = tv,
-                )
-            }
+    fun parse(o: JSONObject): List<NfTitle> = listOf("tr_tv", "tr_film", "world_tv", "world_film", "picks").flatMap { key ->
+        val a = o.optJSONArray(key) ?: return@flatMap emptyList<NfTitle>()
+        (0 until a.length()).mapNotNull { i ->
+            val x = a.getJSONObject(i)
+            val name = x.optString("name").ifEmpty { return@mapNotNull null }
+            NfTitle(
+                id = x.getString("id"), list = key, rank = x.optInt("rank"), tv = x.optString("kind") == "tv",
+                name = name, desc = x.optString("desc"), genre = x.optString("genre"), age = x.optString("age"),
+                year = x.optString("year"), seasons = x.optInt("seasons"),
+                imdb = x.optDouble("imdb").takeIf { !it.isNaN() && it > 0 },
+                art = x.optString("art"), logo = x.optString("logo"),
+            )
         }
-        return list("tv", true) + list("films", false)
     }
-
-    fun toJson(list: List<NfTitle>): String = JSONArray(list.map {
-        JSONObject().put("r", it.rank).put("i", it.id).put("t", it.title).put("s", it.season)
-            .put("img", it.image).put("l", it.logo).put("tv", it.tv)
-    }).toString()
-
-    fun fromJson(s: String): List<NfTitle> = runCatching {
-        val a = JSONArray(s)
-        List(a.length()) { i ->
-            val o = a.getJSONObject(i)
-            NfTitle(o.getInt("r"), o.getString("i"), o.getString("t"), o.getString("s"), o.getString("img"), o.getString("l"), o.getBoolean("tv"))
-        }
-    }.getOrDefault(emptyList())
 
     fun open(ctx: Context, t: NfTitle?) {
         val launch = ctx.packageManager.getLeanbackLaunchIntentForPackage(PKG) ?: ctx.packageManager.getLaunchIntentForPackage(PKG)

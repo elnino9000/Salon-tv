@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Salon</string>
-    <string name="dream_label">Salon saat</string>
     <string name="photo_dream_label">Salon fotoğrafları</string>
 </resources>

@@ -8,8 +8,6 @@ on:
       - '*.gradle.kts'
       - 'gradle/**'
       - 'salon.sh'
-      - 'salon.ps1'
-      - 'salon.bat'
       - '.github/workflows/apk.yml'
   workflow_dispatch:
 permissions:
@@ -33,8 +31,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk Salon.apk
           cp homekey/build/outputs/apk/release/homekey-release.apk SalonHome.apk
-          mkdir -p Salon-araclar && cp salon.sh salon.ps1 salon.bat Salon-araclar/
-          zip -qr Salon-araclar.zip Salon-araclar
+
       - uses: actions/upload-artifact@v4
         with:
           name: Salon-apk
@@ -47,5 +44,5 @@ jobs:
           files: |
             Salon.apk
             SalonHome.apk
-            Salon-araclar.zip
+            salon.sh
           make_latest: true

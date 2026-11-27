@@ -6,8 +6,6 @@ import android.net.Uri
 import android.provider.Settings
 import com.salon.tv.data.AppRepo
 import com.salon.tv.data.Store
-import com.salon.tv.data.LayoutName
-import com.salon.tv.data.ThemeName
 import com.salon.tv.data.Updater
 import com.salon.tv.data.YouTube
 import kotlinx.coroutines.CoroutineScope
@@ -177,8 +175,6 @@ object PhonePanel {
                 if (o.has("city") && o.getString("city").isNotBlank()) store.city = o.getString("city").take(60)
                 if (o.has("tickers")) store.tickers = o.getString("tickers").split(',').map { it.trim() }
                     .filter { it.isNotEmpty() }.take(Store.MAX_TICKERS)
-                if (o.has("theme")) runCatching { store.theme = ThemeName.valueOf(o.getString("theme")) }
-                if (o.has("layout")) runCatching { store.layout = LayoutName.valueOf(o.getString("layout")) }
                 changes.tryEmit(Unit)
                 json(out, 200, state(ctx, store))
             }
@@ -196,6 +192,16 @@ object PhonePanel {
                 json(out, 200, state(ctx, store))
             }
             "POST /api/apk" -> receiveApk(ctx, r, out)
+            "POST /api/interest" -> {
+                val o = JSONObject(String(body(r)))
+                val q = o.optString("q").trim().take(40)
+                when (o.getString("action")) {
+                    "add" -> if (q.isNotEmpty()) store.interests = store.interests + q
+                    "remove" -> store.interests = store.interests - q
+                }
+                changes.tryEmit(Unit)
+                json(out, 200, state(ctx, store))
+            }
             "POST /api/youtube" -> {
                 val o = JSONObject(String(body(r)))
                 when (o.getString("action")) {
@@ -221,10 +227,8 @@ object PhonePanel {
             .put("name", store.name)
             .put("city", store.city)
             .put("tickers", store.tickers.joinToString(", "))
-            .put("theme", store.theme.name)
-            .put("layout", store.layout.name)
-            .put("layouts", JSONArray(LayoutName.entries.map { JSONObject().put("id", it.name).put("label", it.label) }))
-            .put("themes", JSONArray(ThemeName.entries.map { JSONObject().put("id", it.name).put("label", it.label) }))
+            .put("interests", JSONArray(store.interests))
+            .put("autoInterests", JSONArray(YouTube.autoInterests(store.ytHistory().map { it.first })))
             .put("canInstall", ctx.packageManager.canRequestPackageInstalls())
             .put("channels", JSONArray(store.ytChannels.map { JSONObject().put("id", it.id).put("name", it.name) }))
             .put("apps", JSONArray(apps.map {
