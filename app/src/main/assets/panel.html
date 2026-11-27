@@ -53,6 +53,12 @@
 
   <div id="app">
     <section>
+      <h2>Görünüm</h2>
+      <div class="row" id="layouts" style="margin-bottom:6px"></div>
+      <p class="hint" style="margin-top:4px"><b>Sinema</b>: arkada büyük görsel, altta uygulamalar ve öneriler. <b>Fiyort</b>: solda büyük görsel, sağda saat, piyasalar ve alt alta uygulamalar.</p>
+    </section>
+
+    <section>
       <h2>Karşılama ve hava durumu</h2>
       <label for="name">Adın</label>
       <input id="name" maxlength="30" placeholder="Onur">
@@ -134,6 +140,16 @@ function render(s) {
   $("app").style.display = "block";
   $("name").value = s.name; $("city").value = s.city; $("tickers").value = s.tickers;
   $("theme").innerHTML = s.themes.map(t => `<option value="${t.id}" ${t.id === s.theme ? "selected" : ""}>${t.label}</option>`).join("");
+  const lay = $("layouts");
+  lay.innerHTML = "";
+  for (const l of (s.layouts || [])) {
+    const b = document.createElement("button");
+    b.textContent = l.label;
+    if (l.id !== s.layout) b.className = "ghost";
+    b.style.padding = "12px";
+    b.onclick = async () => { b.disabled = true; try { render(await api("/api/settings", { layout: l.id })); } catch (e) { alert(e.message); } b.disabled = false; };
+    lay.append(b);
+  }
   const chs = $("channels");
   chs.innerHTML = "";
   if (!s.channels.length) chs.innerHTML = '<p class="hint">Henüz kanal yok.</p>';

@@ -28,6 +28,8 @@ data class YtVideo(
     val views: Long,
 ) {
     val thumb get() = "https://i.ytimg.com/vi/$id/mqdefault.jpg"
+    val hq get() = "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+    val maxres get() = "https://i.ytimg.com/vi/$id/maxresdefault.jpg"
 }
 
 /**
@@ -62,13 +64,15 @@ object YouTube {
         p.setInput(input, "UTF-8")
         val out = ArrayList<YtVideo>()
         var inEntry = false
-        var id = ""; var title = ""; var author = ""; var published = ""; var views = 0L
+        var id = ""; var title = ""; var author = ""; var published = ""; var views = 0L; var short = false
         var tag = ""
         while (p.next() != XmlPullParser.END_DOCUMENT) {
             when (p.eventType) {
                 XmlPullParser.START_TAG -> {
                     tag = p.name
-                    if (tag == "entry") { inEntry = true; id = ""; title = ""; author = ""; published = ""; views = 0 }
+                    if (tag == "entry") { inEntry = true; id = ""; title = ""; author = ""; published = ""; views = 0; short = false }
+                    // Kısa videolar (shorts) dikey ve tek sahne: ana ekranda yer almaz
+                    if (inEntry && tag == "link" && p.getAttributeValue(null, "href")?.contains("/shorts/") == true) short = true
                     if (inEntry && tag == "media:statistics") views = p.getAttributeValue(null, "views")?.toLongOrNull() ?: 0
                 }
                 XmlPullParser.TEXT -> if (inEntry) when (tag) {
@@ -80,7 +84,7 @@ object YouTube {
                 XmlPullParser.END_TAG -> {
                     if (p.name == "entry") {
                         inEntry = false
-                        if (id.isNotEmpty()) runCatching {
+                        if (id.isNotEmpty() && !short && !title.contains("#shorts", ignoreCase = true)) runCatching {
                             out += YtVideo(id, title.trim(), author, OffsetDateTime.parse(published), views)
                         }
                     }

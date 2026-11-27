@@ -2,9 +2,17 @@
 
 Google TV ve Android TV için reklamsız, hızlı, kişisel bir ana ekran. HOME'a bastığında Google TV'nin reklamlı önerileri yerine tek bakışta saat, piyasalar, hava durumu ve kendi uygulamaların gelir.
 
-![Salon ana ekranı](docs/ana-ekran.png)
+İki görünüm var; TV'de **⚙ Ayarlar › Görünüm**'den ya da telefon sayfasından değiştirilir.
 
-Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi projesidir ve olduğu gibi paylaşılır (MIT). Google ya da uygulama sağlayıcılarıyla bağı yoktur.
+**Sinema** (varsayılan): arkada seçili içeriğin büyük görseli, altta yuvarlak uygulama simgeleri ve "Senin için" satırı.
+
+![Sinema görünümü](docs/sinema.png)
+
+**Fiyort**: solda büyük görsel ve öneriler, sağda saat, hava, piyasalar ve alt alta uygulamalar.
+
+![Fiyort görünümü](docs/fiyort.png)
+
+(Ekran görüntülerindeki uygulama simgeleri örnek çizimdir; TV'de her uygulamanın kendi simgesi görünür.)
 
 ## Ekranda ne var
 
@@ -42,10 +50,6 @@ Tasarımı [Loca](https://github.com/ayhankorkmaz/loca)'dan esinlenmiştir. Hobi
 - **Telefondan yönetim:** TV'deki QR kodu okut; ayarları, uygulamaları ve APK göndermeyi telefondan yap.
 - **Gizlilik:** reklam, hesap, API anahtarı ve takip yok. Ayarlar yalnızca cihazda saklanır, telefon paneli yalnızca ev ağında açılır.
 
-<details><summary>Bordo tema</summary>
-
-![Bordo tema](docs/ana-ekran-bordo.png)
-</details>
 
 ## Kurulum: yalnızca telefon ve TV
 

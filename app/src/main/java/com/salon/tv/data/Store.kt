@@ -13,6 +13,14 @@ enum class ThemeName(val label: String) {
     fun next(): ThemeName = entries[(ordinal + 1) % entries.size]
 }
 
+/** Ana ekranın düzeni: Sinema (büyük görsel + satırlar) ya da Fiyort (görsel + sağda dikey liste). */
+enum class LayoutName(val label: String) {
+    SINEMA("Sinema"),
+    FIYORT("Fiyort");
+
+    fun next(): LayoutName = entries[(ordinal + 1) % entries.size]
+}
+
 enum class SortMode(val label: String) {
     MANUAL("Elle sıralanmış"),
     USAGE("En çok kullanılan"),
@@ -127,10 +135,14 @@ class Store(context: Context) {
         get() = p.getString("updVer", "") ?: ""
         set(v) = p.edit().putString("updVer", v).apply()
 
-    /** Takip edilen YouTube kanalları. */
+    var layout: LayoutName
+        get() = runCatching { LayoutName.valueOf(p.getString("layout", "SINEMA")!!) }.getOrDefault(LayoutName.SINEMA)
+        set(v) = p.edit().putString("layout", v.name).apply()
+
+    /** Takip edilen YouTube kanalları. Hiç ayarlanmadıysa başlangıç için birkaç gezi/yemek kanalı. */
     var ytChannels: List<YtChannel>
         get() = runCatching {
-            val a = JSONArray(p.getString("ytChannels", "[]"))
+            val a = JSONArray(p.getString("ytChannels", null) ?: DEFAULT_CHANNELS)
             List(a.length()) { val o = a.getJSONObject(it); YtChannel(o.getString("id"), o.getString("name")) }
         }.getOrDefault(emptyList())
         set(v) = p.edit().putString("ytChannels", JSONArray(v.map { JSONObject().put("id", it.id).put("name", it.name) }).toString()).apply()
@@ -187,6 +199,12 @@ class Store(context: Context) {
 
     companion object {
         const val DEFAULT_TICKERS = "USDTRY=X,EURTRY=X,GRAM,XU100.IS"
+        private const val DEFAULT_CHANNELS = """[
+            {"id":"UCt-kljHgMy9P0AvcVcBHy3g","name":"Eko Rotam"},
+            {"id":"UC8eiIqFeGHv8EImu7FAZPYw","name":"Uğur Kola"},
+            {"id":"UCfIOM2FhhCPc8ap9T_NoMjQ","name":"Burak Durgun"},
+            {"id":"UCO3MaQR-Vh6cgBZRlD44jWg","name":"Refika'nın Mutfağı"}
+        ]"""
         const val MAX_TICKERS = 6
         private const val MAX_LOG = 400
     }

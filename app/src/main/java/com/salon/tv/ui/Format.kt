@@ -51,3 +51,21 @@ fun greeting(hour: Int, name: String): String {
     }
     return if (name.isBlank()) g else "$g, $name"
 }
+
+fun ago(t: java.time.OffsetDateTime): String {
+    val d = java.time.Duration.between(t, java.time.OffsetDateTime.now())
+    return when {
+        d.toMinutes() < 60 -> "${d.toMinutes().coerceAtLeast(1)} dk önce"
+        d.toHours() < 24 -> "${d.toHours()} saat önce"
+        d.toDays() < 7 -> "${d.toDays()} gün önce"
+        d.toDays() < 30 -> "${d.toDays() / 7} hafta önce"
+        else -> "${d.toDays() / 30} ay önce"
+    }
+}
+
+fun views(n: Long): String = when {
+    n >= 1_000_000 -> "%.1f Mn görüntüleme".format(TR, n / 1_000_000.0)
+    n >= 1_000 -> "${n / 1_000} B görüntüleme"
+    n > 0 -> "$n görüntüleme"
+    else -> ""
+}

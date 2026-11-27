@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import com.salon.tv.data.AppRepo
 import com.salon.tv.data.Store
+import com.salon.tv.data.LayoutName
 import com.salon.tv.data.ThemeName
 import com.salon.tv.data.Updater
 import com.salon.tv.data.YouTube
@@ -177,6 +178,7 @@ object PhonePanel {
                 if (o.has("tickers")) store.tickers = o.getString("tickers").split(',').map { it.trim() }
                     .filter { it.isNotEmpty() }.take(Store.MAX_TICKERS)
                 if (o.has("theme")) runCatching { store.theme = ThemeName.valueOf(o.getString("theme")) }
+                if (o.has("layout")) runCatching { store.layout = LayoutName.valueOf(o.getString("layout")) }
                 changes.tryEmit(Unit)
                 json(out, 200, state(ctx, store))
             }
@@ -220,6 +222,8 @@ object PhonePanel {
             .put("city", store.city)
             .put("tickers", store.tickers.joinToString(", "))
             .put("theme", store.theme.name)
+            .put("layout", store.layout.name)
+            .put("layouts", JSONArray(LayoutName.entries.map { JSONObject().put("id", it.name).put("label", it.label) }))
             .put("themes", JSONArray(ThemeName.entries.map { JSONObject().put("id", it.name).put("label", it.label) }))
             .put("canInstall", ctx.packageManager.canRequestPackageInstalls())
             .put("channels", JSONArray(store.ytChannels.map { JSONObject().put("id", it.id).put("name", it.name) }))

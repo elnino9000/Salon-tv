@@ -29,7 +29,6 @@ import com.salon.tv.data.AppRepo
 import com.salon.tv.data.MarketRepo
 import com.salon.tv.data.SortMode
 import com.salon.tv.data.Store
-import com.salon.tv.data.Suggest
 import com.salon.tv.data.Updater
 import com.salon.tv.data.WeatherRepo
 import com.salon.tv.data.Netflix
@@ -39,9 +38,17 @@ import com.salon.tv.phone.PhonePanel
 import com.salon.tv.ui.ActionDialog
 import com.salon.tv.ui.PhoneDialog
 import com.salon.tv.data.HomeKeyAddon
+import com.salon.tv.ui.AllAppsScreen
+import com.salon.tv.ui.CinemaHome
+import com.salon.tv.ui.Feature
+import com.salon.tv.ui.FjordHome
 import com.salon.tv.ui.HomeActions
-import com.salon.tv.ui.HomeScreen
-import com.salon.tv.ui.HomeState
+import com.salon.tv.ui.HomeData
+import com.salon.tv.ui.Source
+import com.salon.tv.ui.ago
+import com.salon.tv.ui.views
+import com.salon.tv.data.LayoutName
+import com.salon.tv.data.NfTitle
 import com.salon.tv.ui.SalonTheme
 import com.salon.tv.ui.SettingsScreen
 import com.salon.tv.ui.price
@@ -88,6 +95,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     val firstTile = remember { FocusRequester() }
 
     var settingsOpen by remember { mutableStateOf(false) }
+    var allAppsOpen by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) } // her ayar değişikliğinde artar
     var resumes by remember { mutableIntStateOf(0) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -190,7 +198,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     // HOME: ayarları/menüleri kapat, başa dön
     LaunchedEffect(Unit) {
         homeEvents.collect {
-            settingsOpen = false; menuFor = null; moving = null
+            settingsOpen = false; allAppsOpen = false; menuFor = null; moving = null
             runCatching { row.scrollToItem(0) }
             delay(80)
             runCatching { firstTile.requestFocus() }
@@ -204,7 +212,12 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
     }
 
     // Ana ekrandan "geri" ile çıkılmaz
-    BackHandler(enabled = true) { if (settingsOpen) settingsOpen = false }
+    BackHandler(enabled = true) {
+        when {
+            settingsOpen -> settingsOpen = false
+            allAppsOpen -> allAppsOpen = false
+        }
+    }
 
     fun launchApp(app: AppEntry) {
         store.recordLaunch(app.key)
@@ -228,44 +241,79 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
 
     // `version` burada okunduğu için ayar değişince tema ve bayraklar yeniden okunur
     val theme = remember(version) { store.theme }
+    val layout = remember(version) { store.layout }
+    // Öne çıkan içerik: YouTube videoları ile Netflix Top 10 dönüşümlü
+    val features = remember(videos, netflix) {
+        val yt = videos.take(8).map { v ->
+            Feature(
+                key = "yt:" + v.id, source = Source.YOUTUBE, title = v.title, tag = v.channel,
+                subtitle = listOf(v.channel, views(v.views), ago(v.published)).filter { it.isNotEmpty() }.joinToString(" · "),
+                image = v.maxres, fallback = v.hq, thumb = v.hq, payload = v,
+            )
+        }
+        val nfTitles = netflix.filter { it.tv }.take(3) + netflix.filter { !it.tv }.take(2)
+        val nf = nfTitles.map { t ->
+            Feature(
+                key = "nf:" + t.id, source = Source.NETFLIX, title = t.title,
+                tag = "Türkiye'de #${t.rank} · ${if (t.tv) "dizi" else "film"}",
+                subtitle = if (t.tv) "Dizi · ${t.season}" else "Film",
+                image = t.image, logo = t.logo.ifEmpty { null }, payload = t,
+            )
+        }
+        // İki YouTube videosu, bir Netflix yapımı, tekrar…
+        buildList {
+            var y = 0
+            var n = 0
+            while (y < yt.size || n < nf.size) {
+                repeat(2) { yt.getOrNull(y++)?.let(::add) }
+                nf.getOrNull(n++)?.let(::add)
+            }
+        }
+    }
     SalonTheme(theme = theme) {
         if (settingsOpen) {
             SettingsScreen(store, allApps, onChanged = { version++; updateVersion = store.availableUpdate })
         } else {
-            HomeScreen(
-                state = HomeState(
-                    now = now,
-                    apps = apps,
-                    pick = remember(apps, now.hour, resumes) { Suggest.pick(apps, store, now) },
-                    quotes = quotes,
-                    quotesAt = quotesAt,
-                    weather = weather,
-                    weatherError = weatherError,
-                    name = store.name,
-                    use24h = store.use24h,
-                    showMarkets = store.showMarkets,
-                    showWeather = store.showWeather,
-                    updateAvailable = updateVersion.isNotEmpty() && Updater.isNewer(updateVersion, BuildConfig.VERSION_NAME),
-                    youtubeInstalled = allApps.any { it.pkg == YouTube.PKG },
-                    videos = videos,
-                    channelCount = store.ytChannels.size,
-                    netflixInstalled = allApps.any { it.pkg == Netflix.PKG },
-                    netflix = netflix,
-                ),
-                rowState = row,
-                firstTile = firstTile,
-                movingKey = moving,
-                actions = HomeActions(
-                    onLaunch = ::launchApp,
-                    onMenu = { menuFor = it },
-                    onMove = ::move,
-                    onMoveDone = { moving = null },
-                    onSettings = { settingsOpen = true },
-                    onVideo = { v -> store.recordYtOpen(v.channel); YouTube.open(ctx, v) },
-                    onYouTube = { allApps.firstOrNull { it.pkg == YouTube.PKG }?.let(::launchApp) },
-                    onNetflix = { t -> Netflix.open(ctx, t) },
-                ),
+            val home = HomeData(
+                now = now,
+                name = store.name,
+                use24h = store.use24h,
+                apps = apps,
+                features = features,
+                quotes = quotes,
+                quotesAt = quotesAt,
+                weather = weather,
+                showMarkets = store.showMarkets,
+                showWeather = store.showWeather,
+                updateAvailable = updateVersion.isNotEmpty() && Updater.isNewer(updateVersion, BuildConfig.VERSION_NAME),
+                appNotes = buildMap {
+                    videos.firstOrNull()?.let { put(YouTube.PKG, "Yeni: ${it.title}") }
+                    netflix.firstOrNull { it.tv }?.let { put(Netflix.PKG, "Türkiye'de #1: ${it.title}") }
+                },
             )
+            val actions = HomeActions(
+                onLaunch = ::launchApp,
+                onMenu = { menuFor = it },
+                onMove = ::move,
+                onMoveDone = { moving = null },
+                onSettings = { settingsOpen = true },
+                onAllApps = { allAppsOpen = true },
+                onFeature = { f ->
+                    when (val p = f.payload) {
+                        is YtVideo -> { store.recordYtOpen(p.channel); YouTube.open(ctx, p) }
+                        is NfTitle -> Netflix.open(ctx, p)
+                    }
+                },
+                onSource = { src ->
+                    if (src == Source.YOUTUBE) allApps.firstOrNull { it.pkg == YouTube.PKG }?.let(::launchApp)
+                    else Netflix.open(ctx, null)
+                },
+            )
+            when {
+                allAppsOpen -> AllAppsScreen(apps, ::launchApp) { menuFor = it }
+                layout == LayoutName.FIYORT -> FjordHome(home, actions, firstTile, row, moving)
+                else -> CinemaHome(home, actions, firstTile, row, moving)
+            }
         }
 
         if (welcome && !settingsOpen) {
@@ -295,6 +343,7 @@ private fun SalonApp(homeEvents: SharedFlow<Unit>) {
                             store.sortMode = SortMode.MANUAL
                         }
                         menuFor = null
+                        allAppsOpen = false
                         moving = app.key
                     },
                     "Gizle" to {

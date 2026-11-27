@@ -125,6 +125,11 @@ fun SettingsScreen(
 
             section("Ana ekran")
             item {
+                Row_("Görünüm", store.layout.label + (if (store.layout.name == "SINEMA") " (büyük görsel + satırlar)" else " (görsel + sağda liste)") + "  ·  Değiştirmek için OK") {
+                    store.layout = store.layout.next(); changed()
+                }
+            }
+            item {
                 Row_("Tema", store.theme.label + "  ·  Değiştirmek için OK") {
                     store.theme = store.theme.next(); changed()
                 }
