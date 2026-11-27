@@ -32,7 +32,7 @@ CATEGORIES = {
 }
 MIN_WIDTH = 2400
 MIN_RATIO = 1.25  # en/boy: TV ekranına uyan yatay görseller
-PAUSE = 1.5
+PAUSE = 0.3
 
 
 def api(params: dict) -> dict:
@@ -77,7 +77,7 @@ def members(cat: str, typ: str) -> list:
             return out
 
 
-def files_under(root: str, depth: int = 3, max_cats: int = 80) -> list:
+def files_under(root: str, depth: int = 2, max_cats: int = 40) -> list:
     """Kategori ağacındaki dosya adları (genişlik öncelikli, derinlik ve kategori sayısı sınırlı)."""
     files, seen, queue = set(), set(), [(root, 0)]
     while queue and len(seen) < max_cats:
@@ -96,7 +96,7 @@ def collect(cats: list, target: int) -> list:
     for c in cats:
         pool += files_under(c)
     random.shuffle(pool)
-    print(f"  {len(pool)} aday", file=sys.stderr)
+    print(f"  {len(pool)} aday", file=sys.stderr, flush=True)
     found = []
     for i in range(0, len(pool), 50):
         if len(found) >= target:
@@ -132,7 +132,7 @@ def main() -> None:
         photos = collect(cats, target)
         out["categories"][key] = {"label": label, "photos": photos}
         total += len(photos)
-        print(f"{label}: {len(photos)}", file=sys.stderr)
+        print(f"{label}: {len(photos)}", file=sys.stderr, flush=True)
     if total < 200:
         sys.exit(f"Çok az fotoğraf ({total}); Wikimedia erişilemiyor olabilir.")
     with open(sys.argv[1], "w", encoding="utf-8") as f:
