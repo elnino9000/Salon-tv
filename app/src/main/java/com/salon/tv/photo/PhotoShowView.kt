@@ -68,7 +68,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             t.setShadowLayer(12f, 0f, 2f, 0x99000000.toInt()); t.maxLines = 1
             t.ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        style(title, 17f, 0.95f); style(credit, 12f, 0.75f); style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
+        style(title, 14f, 0.8f); style(credit, 12f, 0.75f); style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(title); addView(credit)
@@ -103,6 +103,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             if (photos.isEmpty()) {
                 title.text = "Fotoğraflar yüklenemedi"
                 credit.text = "İnternet bağlantısını kontrol et"
+                credit.visibility = VISIBLE
             } else next()
         }
     }
@@ -149,6 +150,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
                     if (++failures >= 4) {
                         title.text = "Fotoğraflar yüklenemedi"
                         credit.text = "İnternet bağlantısını kontrol et · yeniden deneniyor"
+                        credit.visibility = VISIBLE
                     }
                     handler.postDelayed(::next, if (failures >= 4) 15_000 else 2_000)
                 },
@@ -182,10 +184,20 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             interpolator = LinearInterpolator()
             start()
         }
-        title.text = if (p.year.isNotEmpty() && p.year !in p.title) "${p.title} · ${p.year}" else p.title
-        credit.text = listOf(p.author, "Wikimedia Commons" + if (p.license.isNotEmpty()) " · ${p.license}" else "")
-            .filter { it.isNotBlank() }.joinToString("  ·  ")
+        // Yalnızca kısa künye: "1910 · Lewis Wickes Hine"
+        title.text = listOf(p.year, shortAuthor(p.author)).filter { it.isNotBlank() }.joinToString("  ·  ")
+        credit.text = ""
+        credit.visibility = GONE
         handler.postDelayed(::next, SHOW_MS)
+    }
+
+    /** "Hine, Lewis Wickes; National Child Labor…" → "Lewis Wickes Hine"; bilinmeyenler boş. */
+    private fun shortAuthor(a: String): String {
+        var s = a.substringBefore(';').substringBefore(" (").substringBefore('/').trim()
+        if (Regex("unknown|anonymous|bilinmiyor|unbekannt|inconnu", RegexOption.IGNORE_CASE).containsMatchIn(s)) return ""
+        val parts = s.split(',').map { it.trim() }
+        if (parts.size == 2 && parts.all { it.isNotEmpty() && it.split(' ').size <= 3 }) s = "${parts[1]} ${parts[0]}"
+        return if (s.length > 40) "" else s
     }
 
     companion object {
