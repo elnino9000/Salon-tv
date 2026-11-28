@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Ekran koruyucu: tarihten önemli fotoğraflar (savaşlar, olaylar, insanlar, şehirler) → ekran-koruyucu.json
 
-Kaynak: Wikimedia Commons "Seçkin resimler / Tarihî" galerileri (Commons:Featured pictures/Historical/...).
-Bunlar topluluğun seçtiği, yüksek çözünürlüklü taramalardır. Haritalar, belgeler, nesneler ve tablolar
-atlanır; yatay ve yeterince büyük olanlar alınır. GitHub Actions bunu haftada bir çalıştırır.
+Kaynak: Wikimedia Commons. Önce topluluğun seçtiği "Seçkin tarihî resimler"in hepsi, sonra büyük tarihî
+arşivlerden (dünya savaşları, Gelibolu, Kurtuluş Savaşı, Atatürk, eski İstanbul, Prokudin-Gorski renkli
+fotoğrafları, Apollo, büyük fotoğrafçılar…) rastgele, yatay ve yüksek çözünürlüklü kareler. Haritalar,
+tablolar, belgeler ve ağır sahneler atlanır. GitHub Actions bunu haftada bir çalıştırır; seçki her hafta değişir.
 Wikimedia API kurallarına uyulur: sıralı istekler, açıklayıcı User-Agent, 429/maxlag durumunda bekleme.
 
 Kullanım: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
@@ -21,14 +22,53 @@ from datetime import datetime, timezone
 API = "https://commons.wikimedia.org/w/api.php"
 UA = "SalonTV/1.0 (open-source Android TV app; weekly screensaver list)"
 PREFIX = "Featured pictures/Historical"
-# Ayrıca seçkin resim kategorileri (alt kategorileriyle)
-CATEGORIES = [
+# Seçkin (küratörlü) kategoriler: hepsi alınır
+FEATURED = [
     "Featured historical images", "Featured pictures of history",
     "Featured pictures of World War I", "Featured pictures of World War II",
     "Featured pictures of military history", "Featured pictures of historical events",
 ]
+# Büyük tarihî arşivler: (kategori, derinlik, en fazla alt kategori, en fazla fotoğraf)
+# Yalnızca yatay ve büyük kareler alınır. Vahşet/ceset içeren kategoriler bilerek yok (aile ekranı).
+ARCHIVES = [
+    ("Photographs by Sergey Prokudin-Gorsky", 2, 40, 600),      # 1905-1915 renkli fotoğraflar
+    ("Prokudin-Gorskii Collection", 2, 40, 600),
+    ("Photographs of World War I", 3, 120, 500),
+    ("World War I photographs", 3, 120, 500),
+    ("Photographs of World War II", 3, 120, 600),
+    ("World War II photographs", 3, 120, 600),
+    ("Gallipoli Campaign", 2, 60, 250),
+    ("Turkish War of Independence", 2, 60, 250),
+    ("Photographs of Mustafa Kemal Atatürk", 1, 20, 200),
+    ("Mustafa Kemal Atatürk", 2, 40, 200),
+    ("Abdullah Frères", 1, 20, 200),
+    ("Sébah & Joaillier", 1, 20, 200),
+    ("Old photographs of Istanbul", 2, 40, 250),
+    ("Apollo 11", 2, 40, 200),
+    ("Apollo program", 2, 60, 250),
+    ("Photographs by Dorothea Lange", 1, 20, 200),
+    ("Photographs by Lewis Hine", 1, 20, 200),
+    ("Photographs by Mathew Brady", 1, 20, 200),
+    ("Photographs by Ansel Adams", 1, 20, 150),
+    ("Photographs by Frank Hurley", 1, 20, 150),
+    ("RMS Titanic", 2, 30, 100),
+    ("Wright brothers", 2, 30, 100),
+    ("1906 San Francisco earthquake", 2, 30, 100),
+    ("Hindenburg disaster", 1, 10, 40),
+    ("Dust Bowl", 1, 20, 100),
+    ("Great Depression in the United States", 2, 40, 150),
+    ("March on Washington for Jobs and Freedom", 1, 10, 60),
+    ("Women's suffrage in the United States", 2, 30, 100),
+    ("Ellis Island", 2, 30, 100),
+    ("Fall of the Berlin Wall", 1, 20, 100),
+    ("Construction of the Empire State Building", 1, 10, 60),
+    ("Russian Revolution of 1917", 2, 30, 100),
+    ("Klondike Gold Rush", 2, 30, 80),
+    ("Antarctic expeditions", 2, 40, 150),
+]
+GRAPHIC = re.compile(r"corpse|dead bod|bodies|execution|massacre|atrocit|holocaust|concentration camp|lynch|hanging|wounded|casualt|mass grave", re.I)
 # Bu galeriler/kategoriler/dosyalar fotoğraf değil: harita, belge, nesne, tablo vb.
-SKIP = re.compile(r"map|document|object|coin|stamp|poster|art|painting|drawing|illustration|banknote|manuscript|flag|seal|chart|diagram|sculpture|icon", re.I)
+SKIP = re.compile(r"\bmaps?\b|document|object|coin|stamp|poster|\bart\b|painting|drawing|illustration|banknote|manuscript|flag|seal|chart|diagram|sculpture|icon", re.I)
 SKIP_FILE = re.compile(r"\bmap\b|karte|carte|\bplan\b|chart|poster|painting|gemälde|engraving|lithograph|\.svg$|\.tiff?$|\.png$|\.gif$|\.pdf$|\.djvu$|\.webm$|\.ogv$", re.I)
 # Dosyanın kendi kategorilerinde bunlar geçiyorsa fotoğraf değildir
 NOT_PHOTO = re.compile(r"painting|drawing|engraving|lithograph|etching|woodcut|illustration|maps? of|cartograph|manuscript|watercolou?r|sculpture|posters", re.I)
@@ -120,25 +160,32 @@ def category_files(root: str, depth: int = 3, max_cats: int = 150) -> list:
     return files
 
 
-def describe(titles: list) -> list:
+def describe(titles: list, strict: bool = False, cap: int = 10**9) -> list:
+    """strict: büyük arşivler için yalnızca yatay (≥1,25) ve kısa kenarı ≥1500 px kareler, 2000 sonrası yok."""
     found = []
     for i in range(0, len(titles), 50):
+        if len(found) >= cap:
+            break
         d = api(dict(action="query", titles="|".join(titles[i:i + 50]), prop="imageinfo", iiprop="url|size|extmetadata",
                      iiextmetadatafilter="ObjectName|Artist|LicenseShortName|DateTimeOriginal|DateTime|Categories"))
         for p in d.get("query", {}).get("pages", []):
             ii = (p.get("imageinfo") or [{}])[0]
             w, h = ii.get("width", 0), ii.get("height", 1)
-            if min(w, h) < MIN_SIDE or w / h < MIN_RATIO or "url" not in ii:
+            if min(w, h) < (1500 if strict else MIN_SIDE) or w / h < (1.25 if strict else MIN_RATIO) or "url" not in ii:
                 continue
             m = ii.get("extmetadata", {})
-            if NOT_PHOTO.search(text(m, "Categories")):
+            cats = text(m, "Categories")
+            if NOT_PHOTO.search(cats) or GRAPHIC.search(cats + " " + p["title"]):
+                continue
+            y = year(m)
+            if strict and y and int(y) > 2000:
                 continue
             found.append({
                 "u": ii["url"].split("?")[0],  # Wikimedia'nın eklediği takip parametreleri olmadan
                 "w": w,
                 "h": h,
                 "t": (text(m, "ObjectName") or title_from_file(p["title"]))[:120],
-                "y": year(m),
+                "y": y,
                 "a": text(m, "Artist")[:80],
                 "l": text(m, "LicenseShortName")[:30],
             })
@@ -147,31 +194,42 @@ def describe(titles: list) -> list:
 
 
 def main() -> None:
+    seen = set()
+
+    def fresh(titles: list) -> list:
+        out = [t for t in dict.fromkeys(titles) if t not in seen and not SKIP_FILE.search(t)]
+        seen.update(out)
+        return out
+
+    # 1) Seçkin tarihî fotoğraflar: hepsi
     titles = []
     for page in galleries():
         sub = page.split(PREFIX, 1)[-1]
-        if SKIP.search(sub):
-            print(f"  atlandı: {sub}", file=sys.stderr)
-            continue
-        got = gallery_files(page)
-        titles += got
-        print(f"  galeri {sub or '/'}: {len(got)}", file=sys.stderr, flush=True)
-    for c in CATEGORIES:
-        got = category_files(c)
-        titles += got
-        print(f"  kategori {c}: {len(got)}", file=sys.stderr, flush=True)
-    titles = [t for t in dict.fromkeys(titles) if not SKIP_FILE.search(t)]
-    print(f"{len(titles)} aday", file=sys.stderr, flush=True)
-    photos = describe(titles)
-    random.shuffle(photos)
-    if len(photos) < 100:
-        sys.exit(f"Çok az fotoğraf ({len(photos)}); Wikimedia erişilemiyor olabilir.")
+        if not SKIP.search(sub):
+            titles += gallery_files(page)
+    for c in FEATURED:
+        titles += category_files(c)
+    photos = describe(fresh(titles))
+    print(f"seçkin: {len(photos)}", file=sys.stderr, flush=True)
+
+    # 2) Büyük arşivler: her birinden rastgele, sınırlı sayıda
+    for cat, depth, max_cats, cap in ARCHIVES:
+        cand = fresh(category_files(cat, depth, max_cats))
+        random.shuffle(cand)
+        got = describe(cand[: cap * 4], strict=True, cap=cap)
+        photos += got
+        print(f"{cat}: {len(cand)} aday → {len(got)}", file=sys.stderr, flush=True)
+
+    uniq = list({p["u"]: p for p in photos}.values())
+    random.shuffle(uniq)
+    if len(uniq) < 100:
+        sys.exit(f"Çok az fotoğraf ({len(uniq)}); Wikimedia erişilemiyor olabilir.")
     out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "source": "Wikimedia Commons — Featured pictures / Historical",
-           "categories": {"tarih": {"label": "Tarihten kareler", "photos": photos}}}
+           "source": "Wikimedia Commons",
+           "categories": {"tarih": {"label": "Tarihten kareler", "photos": uniq}}}
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"Toplam: {len(photos)}", file=sys.stderr)
+    print(f"Toplam: {len(uniq)}", file=sys.stderr)
 
 
 if __name__ == "__main__":
