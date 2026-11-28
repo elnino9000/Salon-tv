@@ -71,7 +71,7 @@ ARCHIVES = [
     ("Klondike Gold Rush", 2, 30, 80),
     ("Antarctic expeditions", 2, 40, 150),
 ]
-GRAPHIC = re.compile(r"corpse|dead bod|bodies|execution|massacre|atrocit|holocaust|concentration camp|lynch|hanging|wounded|casualt|mass grave", re.I)
+GRAPHIC = re.compile(r"corpse|dead bod|bodies|execution|massacre|atrocit|holocaust|concentration camp|lynch|hanging|wounded|casualt|mass grave|buchenwald|auschwitz|dachau|bergen-belsen|treblinka", re.I)
 # Bu galeriler/kategoriler/dosyalar fotoğraf değil: harita, belge, nesne, tablo vb.
 SKIP = re.compile(r"\bmaps?\b|document|object|coin|stamp|poster|\bart\b|painting|drawing|illustration|banknote|manuscript|flag|seal|chart|diagram|sculpture|icon", re.I)
 SKIP_FILE = re.compile(r"\bmap\b|karte|carte|\bplan\b|chart|poster|painting|gemälde|engraving|lithograph|\.svg$|\.tiff?$|\.png$|\.gif$|\.pdf$|\.djvu$|\.webm$|\.ogv$", re.I)

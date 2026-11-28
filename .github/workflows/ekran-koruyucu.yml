@@ -17,11 +17,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Wikimedia Commons seçkin resimlerinden seç
         run: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
+      - name: Türkçe açıklamalar
+        run: python3 tools/cevir.py veri/ekran-koruyucu.json veri/ceviri.json
       - name: Kaydet
         run: |
           git config user.name "salon-tv"
           git config user.email "salon-tv@users.noreply.github.com"
-          git add veri/ekran-koruyucu.json
+          git add veri/ekran-koruyucu.json veri/ceviri.json
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
           git commit -m "Ekran koruyucu: yeni haftalık seçki"
           git pull -q --rebase origin main

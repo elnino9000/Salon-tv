@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.io.File
 
 /** Ekran koruyucu fotoğrafı: Wikimedia Commons "Seçkin resimler / Tarihî" galerilerinden. */
-data class Photo(val url: String, val width: Int, val height: Int, val title: String, val year: String, val author: String, val category: String, val license: String)
+data class Photo(val url: String, val width: Int, val height: Int, val title: String, val tr: String, val year: String, val author: String, val category: String, val license: String)
 
 /**
  * Tarihten binlerce fotoğrafın listesi. GitHub Actions her hafta tools/ekran_koruyucu.py ile
@@ -38,7 +38,7 @@ object Photos {
             val items = c.getJSONArray("photos")
             for (i in 0 until items.length()) {
                 val p = items.getJSONObject(i)
-                out += Photo(p.getString("u").substringBefore('?'), p.optInt("w"), p.optInt("h"), p.optString("t"), p.optString("y"), p.optString("a"), label, p.optString("l"))
+                out += Photo(p.getString("u").substringBefore('?'), p.optInt("w"), p.optInt("h"), p.optString("t"), p.optString("tr"), p.optString("y"), p.optString("a"), label, p.optString("l"))
             }
         }
         return out

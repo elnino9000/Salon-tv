@@ -68,7 +68,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             t.setShadowLayer(12f, 0f, 2f, 0x99000000.toInt()); t.maxLines = 1
             t.ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        style(title, 14f, 0.8f); style(credit, 12f, 0.75f); style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
+        style(title, 17f, 0.95f); style(credit, 13f, 0.75f); title.maxLines = 2; style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(title); addView(credit)
@@ -101,7 +101,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         scope.launch {
             photos = Photos.list(context)
             if (photos.isEmpty()) {
-                title.text = "Fotoğraflar yüklenemedi"
+                title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE
                 credit.text = "İnternet bağlantısını kontrol et"
                 credit.visibility = VISIBLE
             } else next()
@@ -148,7 +148,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
                 onError = {
                     // Ekran siyah kalmasın: art arda yüklenemezse nedenini yaz, denemeye devam et
                     if (++failures >= 4) {
-                        title.text = "Fotoğraflar yüklenemedi"
+                        title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE
                         credit.text = "İnternet bağlantısını kontrol et · yeniden deneniyor"
                         credit.visibility = VISIBLE
                     }
@@ -184,10 +184,11 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             interpolator = LinearInterpolator()
             start()
         }
-        // Yalnızca kısa künye: "1910 · Lewis Wickes Hine"
-        title.text = listOf(p.year, shortAuthor(p.author)).filter { it.isNotBlank() }.joinToString("  ·  ")
-        credit.text = ""
-        credit.visibility = GONE
+        // Türkçe kısa açıklama; altında yalnızca yıl ve fotoğrafçı/kurum ("1964 · NASA")
+        title.text = p.tr
+        title.visibility = if (p.tr.isBlank()) GONE else VISIBLE
+        credit.text = listOf(p.year, shortAuthor(p.author)).filter { it.isNotBlank() }.joinToString("  ·  ")
+        credit.visibility = if (credit.text.isBlank()) GONE else VISIBLE
         handler.postDelayed(::next, SHOW_MS)
     }
 

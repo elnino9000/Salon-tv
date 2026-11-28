@@ -1,0 +1,25 @@
+name: Türkçe açıklamalar
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ekran-koruyucu
+  cancel-in-progress: false
+jobs:
+  cevir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Çevir
+        run: python3 tools/cevir.py veri/ekran-koruyucu.json veri/ceviri.json
+      - name: Kaydet
+        run: |
+          git config user.name "salon-tv"
+          git config user.email "salon-tv@users.noreply.github.com"
+          git add veri/ekran-koruyucu.json veri/ceviri.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Ekran koruyucu: Türkçe açıklamalar"
+          git pull -q --rebase origin main
+          git push
