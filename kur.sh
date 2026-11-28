@@ -71,6 +71,7 @@ set_saver() {
     || { warn "İndirilemedi; internet bağlantısını kontrol et."; return; }
   A install -r "$apk" >/dev/null || { warn "TV'ye kurulamadı."; return; }
   ok "Eklenti kuruldu (uygulama satırında görünmez)"
+  S pm clear "$PKG" >/dev/null 2>&1   # eski fotoğraf listesi silinsin, en yenisi hemen insin
   allow_autostart
   local cur; cur=$(S settings get secure screensaver_components)
   [ "$cur" != "$DREAM" ] && [ ! -f "$SAVE" ] && printf '%s' "$cur" > "$SAVE"
