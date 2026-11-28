@@ -109,6 +109,22 @@ restore_saver() {
   A uninstall "$PKG" >/dev/null 2>&1 && ok "Eklenti TV'den kaldırıldı"
 }
 
+# Sorun bulmak için: ekran koruyucuyu başlatır, TV'nin kayıtlarından ilgili satırları gösterir
+diagnose() {
+  say "› Kontrol ediliyor…"
+  say "  kurulu: $(S pm list packages | grep -c "package:$PKG\$") · seçili: $(S settings get secure screensaver_components) · açık: $(S settings get secure screensaver_enabled)"
+  say "  sürüm: $(S getprop ro.build.version.release) · cihaz: $(S getprop ro.product.model)"
+  A logcat -c >/dev/null 2>&1
+  S service call dreams 1 >/dev/null 2>&1
+  sleep 8
+  say "──── dreams ────"
+  S dumpsys dreams 2>/dev/null | grep -iE "dream|component|enabled" | head -15
+  say "──── kayıt ────"
+  A logcat -d 2>/dev/null | grep -iE "salon|PhotoDream|DreamService|DreamController|DreamManager|AndroidRuntime|FATAL" | tail -25
+  say "────────────"
+  say "Bu ekranın fotoğrafını gönder (gerekirse yukarı kaydırıp iki fotoğraf)."
+}
+
 main() {
   ensure_adb
   connect "${1:-}"
@@ -116,10 +132,12 @@ main() {
   say "  1) \"Tarihten kareler\" ekran koruyucusunu kur / güncelle"
   say "  2) Kaldır, Google'ın ortam moduna geri dön"
   say "  3) Ekran koruyucuyu şimdi göster"
+  say "  4) Sorun bul (kayıtları göster)"
   case "$(ask "Seçim:")" in
     1) set_saver ;;
     2) restore_saver ;;
     3) show_now ;;
+    4) diagnose ;;
     *) say "Çıkılıyor" ;;
   esac
   say "Bitti. İstersen TV'de geliştirici seçeneklerindeki hata ayıklamayı kapatabilirsin."
