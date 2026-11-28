@@ -38,7 +38,7 @@ object Photos {
             val items = c.getJSONArray("photos")
             for (i in 0 until items.length()) {
                 val p = items.getJSONObject(i)
-                out += Photo(p.getString("u").substringBefore('?'), p.optInt("w"), p.optInt("h"), p.optString("t"), p.optString("tr"), p.optString("y"), p.optString("a"), label, p.optString("l"))
+                out += Photo(p.getString("u").substringBefore('?'), p.optInt("w"), p.optInt("h"), p.optString("t"), p.optString("tr"), p.optString("y"), p.optString("a"), p.optString("g").ifEmpty { p.optString("a").take(12) }, p.optString("l"))
             }
         }
         return out

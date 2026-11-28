@@ -65,6 +65,14 @@ ARCHIVES = [
     ("Women's suffrage in the United States", 2, 30, 100),
     ("Ellis Island", 2, 30, 100),
     ("Fall of the Berlin Wall (1989)", 1, 20, 100),
+    ("Istanbul in the 1910s", 1, 30, 60), ("Istanbul in the 1920s", 1, 30, 60), ("Istanbul in the 1930s", 1, 30, 60),
+    ("Ankara in the 1920s", 1, 30, 60), ("Ankara in the 1930s", 1, 30, 60), ("Izmir in the 1920s", 1, 20, 40),
+    ("Paris in the 1900s", 1, 30, 50), ("Paris in the 1920s", 1, 30, 50), ("Paris in the 1940s", 1, 30, 50),
+    ("London in the 1900s", 1, 30, 50), ("London in the 1940s", 1, 30, 50),
+    ("New York City in the 1900s", 1, 30, 50), ("New York City in the 1930s", 1, 30, 50),
+    ("Berlin in the 1920s", 1, 30, 50), ("Berlin in the 1940s", 1, 30, 50),
+    ("Tokyo in the 1920s", 1, 30, 40), ("Moscow in the 1900s", 1, 30, 40), ("Cairo in the 1900s", 1, 30, 40),
+    ("Jerusalem in the 1900s", 1, 30, 40), ("Rome in the 1900s", 1, 30, 40), ("Vienna in the 1900s", 1, 30, 40),
     ("Moon landing", 2, 30, 100),
     ("Construction of the Empire State Building", 1, 10, 60),
     ("Russian Revolution of 1917", 2, 30, 100),
@@ -165,7 +173,7 @@ def category_files(root: str, depth: int = 3, max_cats: int = 150) -> list:
     return files
 
 
-def describe(titles: list, strict: bool = False, cap: int = 10**9) -> list:
+def describe(titles: list, strict: bool = False, cap: int = 10**9, group: str = "seçkin") -> list:
     """strict: büyük arşivler için yalnızca yatay (≥1,25) ve kısa kenarı ≥1500 px kareler, 2000 sonrası yok."""
     found = []
     for i in range(0, len(titles), 50):
@@ -191,6 +199,7 @@ def describe(titles: list, strict: bool = False, cap: int = 10**9) -> list:
                 "h": h,
                 "t": (text(m, "ObjectName") or title_from_file(p["title"]))[:120],
                 "y": y,
+                "g": group,
                 "a": text(m, "Artist")[:80],
                 "l": text(m, "LicenseShortName")[:30],
             })
@@ -221,7 +230,7 @@ def main() -> None:
     for cat, depth, max_cats, cap in ARCHIVES:
         cand = fresh(category_files(cat, depth, max_cats))
         random.shuffle(cand)
-        got = describe(cand[: cap * 4], strict=True, cap=cap)
+        got = describe(cand[: cap * 4], strict=True, cap=cap, group=cat)
         photos += got
         print(f"{cat}: {len(cand)} aday → {len(got)}", file=sys.stderr, flush=True)
 

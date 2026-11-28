@@ -47,6 +47,8 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     private val store = Store(context)
     private var photos: List<Photo> = emptyList()
     private val recent = ArrayDeque<String>()
+    private val recentCats = ArrayDeque<String>()
+    private var groups: Map<String, List<Photo>>? = null
     private var running = false
     private var failures = 0
 
@@ -99,7 +101,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             }
         }
         scope.launch {
-            photos = Photos.list(context)
+            photos = Photos.list(context); groups = null
             if (photos.isEmpty()) {
                 title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE
                 credit.text = "İnternet bağlantısını kontrol et"
@@ -122,12 +124,16 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     }
 
     private fun pick(): Photo {
-        // Son 40 fotoğraf tekrar etmez; kategoriler eşit şansla
-        val byCat = photos.groupBy { it.category }
-        repeat(20) {
-            val list = byCat.values.random()
+        // Önce konu, sonra o konudan fotoğraf: büyük arşivler ekranı doldurmasın. Son 300 kare ve son 8 konu tekrar etmez.
+        val byCat = groups ?: photos.groupBy { it.category }.also { groups = it }
+        repeat(40) {
+            val (cat, list) = byCat.entries.random()
+            if (it < 30 && cat in recentCats) return@repeat
             val p = list[Random.nextInt(list.size)]
-            if (p.url !in recent) return p
+            if (p.url !in recent) {
+                recentCats.addLast(cat); if (recentCats.size > minOf(8, byCat.size / 2)) recentCats.removeFirst()
+                return p
+            }
         }
         return photos.random()
     }
@@ -135,7 +141,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     private fun next() {
         if (!running) return
         val p = pick()
-        recent.addLast(p.url); if (recent.size > 40) recent.removeFirst()
+        recent.addLast(p.url); if (recent.size > 300) recent.removeFirst()
         val back = layers[1 - front]
         val req = ImageRequest.Builder(context)
             .data(Photos.sized(p, maxOf(resources.displayMetrics.widthPixels, display?.mode?.physicalWidth ?: 0)))
