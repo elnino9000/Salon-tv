@@ -47,6 +47,25 @@ def clean(t: str) -> str:
     return first[:160].strip()
 
 
+def tidy(tr: str) -> str:
+    """Çeviriden kalan kodları ve anlamsız kalıntıları ayıklar; boş dönerse açıklama gösterilmez."""
+    tr = re.split(r"\s*(?:etiketi|label)\s+QS:", tr)[0]
+    tr = re.sub(r"\bQS:\S+", "", tr)
+    tr = re.sub(r"\b[A-Za-z]*\d+[A-Za-z]*\b(?<!\b1\d{3})(?<!\b20\d{2})", lambda m: m.group(0) if re.fullmatch(r"\d{1,2}|1\d{3}|20\d{2}|\d{1,2}\.", m.group(0)) else "", tr)
+    tr = re.sub(r"\s+-\s+(\S.*?)\s+-\s+\1$", r" - \1", tr)  # "Yale - Yale" tekrarı
+    tr = re.sub(r"^\W*(?:[A-Z]{1,3}-\s*)+-?\s*", "", tr)          # "SC- - …"
+    tr = re.sub(r"\s{2,}", " ", tr).strip(" -–,.;:|")
+    head = re.sub(r"[\W\d_]", "", tr.split(".")[0])
+    if len(head) >= 6 and head.isupper():                          # "KADININ OY HAKKI. Tutuklamalar"
+        tr = tr.lower().capitalize()
+    letters = re.sub(r"[\W\d_]", "", tr)
+    if len(letters) < 6 or len(tr.split()) < 2:
+        return ""
+    if letters.isupper():
+        tr = tr.lower().capitalize()
+    return tr[:150]
+
+
 def call_many(texts: list) -> list:
     """Birden çok başlığı tek istekte çevirir (her biri ayrı q=). Olmazsa boş döner."""
     url = "https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=tr&" + "&".join("q=" + urllib.parse.quote(t) for t in texts)
@@ -117,7 +136,8 @@ def main() -> None:
         print(f"Süre doldu; kalan {len(todo) - i} başlık bir sonraki çalışmada çevrilecek", file=sys.stderr)
     done = 0
     for p in photos:
-        tr = cache.get(p.pop("c"), "")
+        tr = tidy(cache.get(p.pop("c"), ""))
+        p.pop("tr", None)
         if tr:
             p["tr"] = tr; done += 1
     json.dump(cache, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
