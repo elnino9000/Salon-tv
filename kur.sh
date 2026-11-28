@@ -71,6 +71,7 @@ set_saver() {
     || { warn "İndirilemedi; internet bağlantısını kontrol et."; return; }
   A install -r "$apk" >/dev/null || { warn "TV'ye kurulamadı."; return; }
   ok "Eklenti kuruldu (uygulama satırında görünmez)"
+  allow_autostart
   local cur; cur=$(S settings get secure screensaver_components)
   [ "$cur" != "$DREAM" ] && [ ! -f "$SAVE" ] && printf '%s' "$cur" > "$SAVE"
   S settings put secure screensaver_components "$DREAM"
@@ -81,6 +82,17 @@ set_saver() {
   say "› Eklenti derleniyor…"
   S cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 && ok "Derlendi"
   show_now
+}
+
+# TCL gibi bazı TV'ler "otomatik başlatma" izni olmayan uygulamaların servislerini engeller (TclAppBoot).
+# Ekran koruyucu bir servis olduğu için bu izin şart.
+allow_autostart() {
+  local op done=0
+  for op in AUTO_START OP_AUTO_START 10008 10021 10022 10037; do
+    S appops set "$PKG" "$op" allow 2>&1 | grep -qiE "unknown|error|exception|invalid" || done=1
+  done
+  local now; now=$(S appops get "$PKG" 2>/dev/null | grep -i "auto" | tr '\n' ' ')
+  if [ -n "$now" ]; then ok "Otomatik başlatma izni: $now"; else [ $done = 1 ] && ok "Otomatik başlatma izni verildi"; fi
 }
 
 # Ekran koruyucuyu hemen başlatır (Android'in ekran koruyucu servisine "başla" der)
@@ -114,6 +126,7 @@ diagnose() {
   say "› Kontrol ediliyor…"
   say "  kurulu: $(S pm list packages | grep -c "package:$PKG\$") · seçili: $(S settings get secure screensaver_components) · açık: $(S settings get secure screensaver_enabled)"
   say "  sürüm: $(S getprop ro.build.version.release) · cihaz: $(S getprop ro.product.model)"
+  say "  izinler: $(S appops get "$PKG" 2>/dev/null | tr '\n' ' ' | cut -c1-300)"
   A logcat -c >/dev/null 2>&1
   S service call dreams 1 >/dev/null 2>&1
   sleep 8
@@ -136,7 +149,7 @@ main() {
   case "$(ask "Seçim:")" in
     1) set_saver ;;
     2) restore_saver ;;
-    3) show_now ;;
+    3) allow_autostart; show_now ;;
     4) diagnose ;;
     *) say "Çıkılıyor" ;;
   esac
