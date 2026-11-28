@@ -46,9 +46,9 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     private val weather = TextView(context)
     private val store = Store(context)
     private var photos: List<Photo> = emptyList()
-    private val recent = ArrayDeque<String>()
-    private val recentCats = ArrayDeque<String>()
-    private var groups: Map<String, List<Photo>>? = null
+    private val prefs = context.getSharedPreferences("deste", Context.MODE_PRIVATE)
+    private var deck: List<Photo>? = null
+    private var deckId = ""
     private var running = false
     private var failures = 0
 
@@ -101,7 +101,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             }
         }
         scope.launch {
-            photos = Photos.list(context); groups = null
+            photos = Photos.list(context)
             if (photos.isEmpty()) {
                 title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE
                 credit.text = "İnternet bağlantısını kontrol et"
@@ -123,25 +123,42 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         handler.postDelayed(::tickClock, 15_000)
     }
 
+    /**
+     * Deste: liste bir kez karıştırılır (her konu desteye eşit aralıklarla yayılır) ve
+     * kalınan yer cihazda saklanır. Bütün fotoğraflar gösterilmeden hiçbiri tekrar etmez; ekran koruyucu
+     * kapanıp açılsa da kaldığı yerden sürer. Liste değişince (haftalık yeni seçki) yeni deste karılır.
+     */
     private fun pick(): Photo {
-        // Önce konu, sonra o konudan fotoğraf: büyük arşivler ekranı doldurmasın. Son 300 kare ve son 8 konu tekrar etmez.
-        val byCat = groups ?: photos.groupBy { it.category }.also { groups = it }
-        repeat(40) {
-            val (cat, list) = byCat.entries.random()
-            if (it < 30 && cat in recentCats) return@repeat
-            val p = list[Random.nextInt(list.size)]
-            if (p.url !in recent) {
-                recentCats.addLast(cat); if (recentCats.size > minOf(8, byCat.size / 2)) recentCats.removeFirst()
-                return p
+        val listId = "${photos.size}:${photos.first().url.hashCode()}"
+        if (deck == null || deckId != listId) {
+            var seed = prefs.getLong("deckSeed", 0L)
+            if (prefs.getString("deckList", "") != listId || seed == 0L) {
+                seed = System.currentTimeMillis()
+                prefs.edit().putString("deckList", listId).putLong("deckSeed", seed).putInt("deckPos", 0).apply()
             }
+            deck = buildDeck(photos, Random(seed)); deckId = listId
         }
-        return photos.random()
+        val d = deck!!
+        var pos = prefs.getInt("deckPos", 0)
+        if (pos >= d.size) {  // deste bitti: yeniden karıştır
+            val seed = System.currentTimeMillis()
+            deck = buildDeck(photos, Random(seed))
+            prefs.edit().putLong("deckSeed", seed).apply()
+            pos = 0
+        }
+        prefs.edit().putInt("deckPos", pos + 1).apply()
+        return deck!![pos]
     }
+
+    /** Her konu destenin başından sonuna eşit aralıklarla dağılır; konu içinde sıra rastgele. */
+    private fun buildDeck(all: List<Photo>, rnd: Random): List<Photo> =
+        all.groupBy { it.category }.values.flatMap { g ->
+            g.shuffled(rnd).mapIndexed { i, p -> (i + rnd.nextDouble()) / g.size to p }
+        }.sortedBy { it.first }.map { it.second }
 
     private fun next() {
         if (!running) return
         val p = pick()
-        recent.addLast(p.url); if (recent.size > 300) recent.removeFirst()
         val back = layers[1 - front]
         val req = ImageRequest.Builder(context)
             .data(Photos.sized(p, maxOf(resources.displayMetrics.widthPixels, display?.mode?.physicalWidth ?: 0)))
