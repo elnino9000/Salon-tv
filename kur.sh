@@ -80,8 +80,21 @@ set_saver() {
   ok "Ekran koruyucu: Tarihten kareler, 20 dakika hareketsizlikte"
   say "› Eklenti derleniyor…"
   S cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 && ok "Derlendi"
-  S am start -a android.intent.action.MAIN -n com.android.systemui/.Somnambulator >/dev/null 2>&1 \
-    && ok "Deneme için ekran koruyucu şimdi açıldı; kumandada bir tuşa basınca kapanır"
+  show_now
+}
+
+# Ekran koruyucuyu hemen başlatır (Android'in ekran koruyucu servisine "başla" der)
+show_now() {
+  say "› Ayar kontrolü: $(S settings get secure screensaver_components) · açık: $(S settings get secure screensaver_enabled)"
+  S service call dreams 1 >/dev/null 2>&1
+  sleep 3
+  if S dumpsys dreams 2>/dev/null | grep -qi "dreaming=true\|mCurrentDream.*$PKG\|isDreaming=true"; then
+    ok "Ekran koruyucu şimdi açık; kumandada bir tuşa basınca kapanır"
+  else
+    warn "TV ekran koruyucuyu hemen başlatmadı. Kumandaya dokunmadan 1 dakika bekle: deneme için süre 1 dakikaya indirildi."
+    S settings put system screen_off_timeout 60000
+    say "  Gördükten sonra süreyi 20 dakikaya geri almak için: bash kur.sh ve menüden 1"
+  fi
 }
 
 restore_saver() {
@@ -102,9 +115,11 @@ main() {
   say ""
   say "  1) \"Tarihten kareler\" ekran koruyucusunu kur / güncelle"
   say "  2) Kaldır, Google'ın ortam moduna geri dön"
+  say "  3) Ekran koruyucuyu şimdi göster"
   case "$(ask "Seçim:")" in
     1) set_saver ;;
     2) restore_saver ;;
+    3) show_now ;;
     *) say "Çıkılıyor" ;;
   esac
   say "Bitti. İstersen TV'de geliştirici seçeneklerindeki hata ayıklamayı kapatabilirsin."
