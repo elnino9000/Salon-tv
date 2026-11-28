@@ -8,11 +8,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-/** Ekran koruyucu fotoğrafı: Wikimedia Commons "Seçkin resimler" arşivinden. */
-data class Photo(val url: String, val width: Int, val title: String, val author: String, val category: String, val license: String)
+/** Ekran koruyucu fotoğrafı: Wikimedia Commons "Seçkin resimler / Tarihî" galerilerinden. */
+data class Photo(val url: String, val width: Int, val height: Int, val title: String, val year: String, val author: String, val category: String, val license: String)
 
 /**
- * Binlerce seçkin fotoğrafın listesi. GitHub Actions her hafta tools/ekran_koruyucu.py ile
+ * Tarihten önemli fotoğrafların listesi. GitHub Actions her hafta tools/ekran_koruyucu.py ile
  * yeni, rastgele bir seçki hazırlar (veri/ekran-koruyucu.json); TV günde bir indirir, dosyada saklar.
  */
 object Photos {
@@ -22,7 +22,7 @@ object Photos {
     @Volatile private var cache: List<Photo>? = null
 
     suspend fun list(ctx: Context): List<Photo> = withContext(Dispatchers.IO) {
-        val f = File(ctx.filesDir, "ekran-koruyucu.json")
+        val f = File(ctx.filesDir, "tarih-fotograflari.json")
         val stale = !f.exists() || System.currentTimeMillis() - f.lastModified() > DAY_MS
         if (stale) runCatching { Net.json(URL_JSON) }.onSuccess { o ->
             f.writeText(o.toString()); cache = parse(o)
@@ -39,7 +39,7 @@ object Photos {
             val items = c.getJSONArray("photos")
             for (i in 0 until items.length()) {
                 val p = items.getJSONObject(i)
-                out += Photo(p.getString("u").substringBefore('?'), p.optInt("w"), p.optString("t"), p.optString("a"), label, p.optString("l"))
+                out += Photo(p.getString("u").substringBefore('?'), p.optInt("w"), p.optInt("h"), p.optString("t"), p.optString("y"), p.optString("a"), label, p.optString("l"))
             }
         }
         return out

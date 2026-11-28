@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
-import androidx.compose.material3.MaterialTheme as M3Theme
-import androidx.compose.material3.darkColorScheme as m3Dark
 
 /** Tek tema: derin siyah zemin, Netflix kırmızısı vurgu. */
 object Palette {
@@ -24,8 +22,6 @@ object Palette {
 
 @Composable
 fun SalonTheme(content: @Composable () -> Unit) {
-    // TextField için Material 3, geri kalan her şey için TV Material
-    M3Theme(colorScheme = m3Dark(primary = Palette.red, surface = Palette.card, background = Palette.bg)) {
         MaterialTheme(
             colorScheme = darkColorScheme(
                 primary = Palette.red,
@@ -40,5 +36,4 @@ fun SalonTheme(content: @Composable () -> Unit) {
             ),
             content = content,
         )
-    }
 }

@@ -3,25 +3,15 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Uygulama içi güncelleme: GitHub'dan inen yeni APK'yı kurmak için -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- Android 11+ paket görünürlüğü: başlatılabilir tüm uygulamaları listeleyebilmek için -->
+    <!-- Netflix'te yapım sayfasını açabilmek için -->
     <queries>
-        <!-- HOME tuşu eklentisi kurulu mu -->
-        <package android:name="com.salon.tv.homekey" />
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
+        <package android:name="com.netflix.ninja" />
     </queries>
 
     <application
@@ -36,19 +26,12 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:stateNotNeeded="true"
-            android:excludeFromRecents="true"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|locale|layoutDirection|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -63,7 +46,7 @@
         </provider>
 
 
-        <!-- Fotoğraf ekran koruyucusu: manzara, sanat, tarih, uzay, hayvanlar, mimari, Türkiye -->
+        <!-- Fotoğraf ekran koruyucusu: tarihten kareler -->
         <service
             android:name=".photo.PhotoDream"
             android:exported="true"
@@ -75,7 +58,7 @@
             </intent-filter>
         </service>
 
-        <!-- Salon ana ekranında boşta kalınca açılan aynı gösteri -->
+        <!-- Uygulamadan ya da boşta kalınca açılan aynı gösteri -->
         <activity
             android:name=".photo.PhotoShowActivity"
             android:exported="false"

@@ -21,11 +21,19 @@ from datetime import datetime, timezone
 API = "https://commons.wikimedia.org/w/api.php"
 UA = "SalonTV/1.0 (open-source Android TV app; weekly screensaver list)"
 PREFIX = "Featured pictures/Historical"
-# Bu galeriler fotoğraf değil: harita, belge, nesne, tablo vb.
-SKIP = re.compile(r"map|document|object|coin|stamp|poster|art|painting|drawing|illustration|banknote|manuscript|flag|seal|chart|diagram", re.I)
-SKIP_FILE = re.compile(r"\bmap\b|karte|carte|\bplan\b|chart|poster|painting|gemälde|engraving|lithograph|\.svg$|\.tiff?$|\.png$", re.I)
-MIN_WIDTH = 1600
-MIN_RATIO = 1.2
+# Ayrıca seçkin resim kategorileri (alt kategorileriyle)
+CATEGORIES = [
+    "Featured historical images", "Featured pictures of history",
+    "Featured pictures of World War I", "Featured pictures of World War II",
+    "Featured pictures of military history", "Featured pictures of historical events",
+]
+# Bu galeriler/kategoriler/dosyalar fotoğraf değil: harita, belge, nesne, tablo vb.
+SKIP = re.compile(r"map|document|object|coin|stamp|poster|art|painting|drawing|illustration|banknote|manuscript|flag|seal|chart|diagram|sculpture|icon", re.I)
+SKIP_FILE = re.compile(r"\bmap\b|karte|carte|\bplan\b|chart|poster|painting|gemälde|engraving|lithograph|\.svg$|\.tiff?$|\.png$|\.gif$|\.pdf$|\.djvu$|\.webm$|\.ogv$", re.I)
+# Dosyanın kendi kategorilerinde bunlar geçiyorsa fotoğraf değildir
+NOT_PHOTO = re.compile(r"painting|drawing|engraving|lithograph|etching|woodcut|illustration|maps? of|cartograph|manuscript|watercolou?r|sculpture|posters", re.I)
+MIN_SIDE = 1100   # kısa kenar en az; dik fotoğraflar da alınır, ekranda bütün olarak gösterilir
+MIN_RATIO = 0.6
 PAUSE = 0.3
 
 
@@ -76,47 +84,85 @@ def galleries() -> list:
         time.sleep(PAUSE)
 
 
-def photos_in(page: str) -> list:
-    found, cont = [], {}
+def gallery_files(page: str) -> list:
+    out, cont = [], {}
     while True:
-        d = api(dict(action="query", generator="images", titles=page, gimlimit=50,
-                     prop="imageinfo", iiprop="url|size|extmetadata",
-                     iiextmetadatafilter="ObjectName|Artist|LicenseShortName|DateTimeOriginal|DateTime", **cont))
+        d = api(dict(action="query", titles=page, prop="images", imlimit=500, **cont))
         for p in d.get("query", {}).get("pages", []):
-            if SKIP_FILE.search(p.get("title", "")):
-                continue
+            out += [i["title"] for i in p.get("images", [])]
+        time.sleep(PAUSE)
+        if "continue" not in d:
+            return out
+        cont = d["continue"]
+
+
+def members(cat: str, typ: str) -> list:
+    out, cont = [], {}
+    while True:
+        d = api(dict(action="query", list="categorymembers", cmtitle="Category:" + cat, cmtype=typ, cmlimit=500, **cont))
+        out += [m["title"] for m in d.get("query", {}).get("categorymembers", [])]
+        time.sleep(PAUSE)
+        if "continue" not in d:
+            return out
+        cont = d["continue"]
+
+
+def category_files(root: str, depth: int = 3, max_cats: int = 150) -> list:
+    files, seen, queue = [], set(), [(root, 0)]
+    while queue and len(seen) < max_cats:
+        cat, d = queue.pop(0)
+        if cat in seen or (d > 0 and SKIP.search(cat)):
+            continue
+        seen.add(cat)
+        files += members(cat, "file")
+        if d < depth:
+            queue += [(c.split(":", 1)[1], d + 1) for c in members(cat, "subcat")]
+    return files
+
+
+def describe(titles: list) -> list:
+    found = []
+    for i in range(0, len(titles), 50):
+        d = api(dict(action="query", titles="|".join(titles[i:i + 50]), prop="imageinfo", iiprop="url|size|extmetadata",
+                     iiextmetadatafilter="ObjectName|Artist|LicenseShortName|DateTimeOriginal|DateTime|Categories"))
+        for p in d.get("query", {}).get("pages", []):
             ii = (p.get("imageinfo") or [{}])[0]
             w, h = ii.get("width", 0), ii.get("height", 1)
-            if w < MIN_WIDTH or w / h < MIN_RATIO or "url" not in ii:
+            if min(w, h) < MIN_SIDE or w / h < MIN_RATIO or "url" not in ii:
                 continue
             m = ii.get("extmetadata", {})
+            if NOT_PHOTO.search(text(m, "Categories")):
+                continue
             found.append({
                 "u": ii["url"].split("?")[0],  # Wikimedia'nın eklediği takip parametreleri olmadan
                 "w": w,
+                "h": h,
                 "t": (text(m, "ObjectName") or title_from_file(p["title"]))[:120],
                 "y": year(m),
                 "a": text(m, "Artist")[:80],
                 "l": text(m, "LicenseShortName")[:30],
             })
         time.sleep(PAUSE)
-        if "continue" not in d:
-            return found
-        cont = d["continue"]
+    return found
 
 
 def main() -> None:
-    pages = galleries()
-    print(f"{len(pages)} galeri", file=sys.stderr, flush=True)
-    seen, photos = set(), []
-    for page in pages:
+    titles = []
+    for page in galleries():
         sub = page.split(PREFIX, 1)[-1]
         if SKIP.search(sub):
             print(f"  atlandı: {sub}", file=sys.stderr)
             continue
-        got = [p for p in photos_in(page) if p["u"] not in seen]
-        seen.update(p["u"] for p in got)
-        photos += got
-        print(f"  {sub or '/'}: {len(got)}", file=sys.stderr, flush=True)
+        got = gallery_files(page)
+        titles += got
+        print(f"  galeri {sub or '/'}: {len(got)}", file=sys.stderr, flush=True)
+    for c in CATEGORIES:
+        got = category_files(c)
+        titles += got
+        print(f"  kategori {c}: {len(got)}", file=sys.stderr, flush=True)
+    titles = [t for t in dict.fromkeys(titles) if not SKIP_FILE.search(t)]
+    print(f"{len(titles)} aday", file=sys.stderr, flush=True)
+    photos = describe(titles)
     random.shuffle(photos)
     if len(photos) < 100:
         sys.exit(f"Çok az fotoğraf ({len(photos)}); Wikimedia erişilemiyor olabilir.")

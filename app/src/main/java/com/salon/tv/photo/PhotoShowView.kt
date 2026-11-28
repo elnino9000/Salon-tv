@@ -22,6 +22,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import com.salon.tv.R
 import com.salon.tv.data.Store
+import com.salon.tv.data.WeatherRepo
 import com.salon.tv.ui.clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +89,16 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         running = true
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         tickClock()
+        // Ekran koruyucu Piyasa açılmadan da çalışır: hava özeti eskiyse burada tazelenir
+        if (System.currentTimeMillis() - store.fetchedAt("weather") > 60 * 60_000L) scope.launch {
+            runCatching {
+                val w = WeatherRepo.load(store)
+                store.weatherCache = WeatherRepo.toJson(w)
+                val (icon, desc) = WeatherRepo.describe(w.code, w.isDay)
+                store.lastWeatherLine = "$icon ${w.temp}° $desc"
+                weather.text = store.lastWeatherLine
+            }
+        }
         scope.launch {
             photos = Photos.list(context)
             if (photos.isEmpty()) {
@@ -151,6 +162,8 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         val old = layers[front]
         front = 1 - front
         back.scaleX = 1f; back.scaleY = 1f; back.translationX = 0f
+        // Ekrandan çok daha dik ya da kare fotoğraflar kırpılmaz, bütün olarak gösterilir
+        back.scaleType = if (p.height > 0 && p.width.toFloat() / p.height < 1.45f) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         val dir = if (Random.nextBoolean()) 1 else -1
         AnimatorSet().apply {
             playTogether(
@@ -170,21 +183,10 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             interpolator = LinearInterpolator()
             start()
         }
-        title.text = p.title
-        credit.text = listOf(p.category, p.author, "Wikimedia Commons" + if (p.license.isNotEmpty()) " · ${p.license}" else "")
+        title.text = if (p.year.isNotEmpty() && p.year !in p.title) "${p.title} · ${p.year}" else p.title
+        credit.text = listOf(p.author, "Wikimedia Commons" + if (p.license.isNotEmpty()) " · ${p.license}" else "")
             .filter { it.isNotBlank() }.joinToString("  ·  ")
         handler.postDelayed(::next, SHOW_MS)
-    }
-
-    /** Ekran görüntüsü testi için: animasyonsuz, verilen görselle tek kare. */
-    fun preview(bitmap: android.graphics.Bitmap, p: Photo, clockText: String, weatherText: String) {
-        layers[0].setImageBitmap(bitmap)
-        layers[0].alpha = 1f
-        layers[0].scaleX = 1.04f; layers[0].scaleY = 1.04f
-        title.text = p.title
-        credit.text = listOf(p.category, p.author, "Wikimedia Commons · ${p.license}").filter { it.isNotBlank() }.joinToString("  ·  ")
-        time.text = clockText
-        weather.text = weatherText
     }
 
     companion object {

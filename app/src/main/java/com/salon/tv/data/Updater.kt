@@ -23,7 +23,7 @@ object Updater {
         val version = o.getString("tag_name").removePrefix("v")
         val assets = o.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-            .firstOrNull { it.getString("name") == "Salon.apk" } ?: return null
+            .firstOrNull { it.getString("name") == "Piyasa.apk" } ?: return null
         Release(version, apk.getString("browser_download_url"))
     }.getOrNull()
 
@@ -49,7 +49,7 @@ object Updater {
 
     suspend fun download(context: Context, url: String): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val out = File(dir, "Salon.apk")
+        val out = File(dir, "Piyasa.apk")
         var link = url
         // GitHub, indirme bağlantısını başka bir alan adına yönlendirir
         repeat(5) {

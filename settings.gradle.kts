@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Salon"
-include(":app", ":homekey")
+include(":app")

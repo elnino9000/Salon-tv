@@ -52,39 +52,4 @@ fun greeting(hour: Int, name: String): String {
     return if (name.isBlank()) g else "$g, $name"
 }
 
-fun ago(t: java.time.OffsetDateTime): String {
-    val d = java.time.Duration.between(t, java.time.OffsetDateTime.now())
-    return when {
-        d.toMinutes() < 60 -> "${d.toMinutes().coerceAtLeast(1)} dk önce"
-        d.toHours() < 24 -> "${d.toHours()} saat önce"
-        d.toDays() < 7 -> "${d.toDays()} gün önce"
-        d.toDays() < 30 -> "${d.toDays() / 7} hafta önce"
-        else -> "${d.toDays() / 30} ay önce"
-    }
-}
-
-fun views(n: Long): String = when {
-    n >= 1_000_000 -> "%.1f Mn görüntüleme".format(TR, n / 1_000_000.0)
-    n >= 1_000 -> "${n / 1_000} B görüntüleme"
-    n > 0 -> "$n görüntüleme"
-    else -> ""
-}
-
-/**
- * BÜYÜK HARFLE YAZILMIŞ BAŞLIKLARI ("PANİK ARTIYOR! ÜST ÜSTE…") cümle düzenine çevirir: "Panik artıyor! Üst üste…".
- * Çoğunluğu küçük harf olan başlıklara dokunmaz.
- */
-fun calmTitle(s: String): String {
-    val letters = s.filter { it.isLetter() }
-    if (letters.length < 8 || letters.count { it.isUpperCase() } < letters.length * 0.6) return s.trim()
-    val lower = s.lowercase(TR)
-    val sb = StringBuilder(lower.length)
-    var capNext = true
-    for (c in lower) {
-        if (capNext && c.isLetter()) { sb.append(c.toString().uppercase(TR)); capNext = false } else sb.append(c)
-        if (c == '.' || c == '!' || c == '?' || c == '|' || c == ':') capNext = true
-    }
-    return sb.toString().replace(Regex("\\s+"), " ").trim()
-}
-
 fun imdb(v: Double): String = "%.1f".format(TR, v)

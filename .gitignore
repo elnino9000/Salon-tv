@@ -7,4 +7,6 @@ local.properties
 captures/
 .kotlin/
 platform-tools/
-salon-kaldirilanlar.txt*
+
+app/src/test/snapshots/
+__pycache__/
