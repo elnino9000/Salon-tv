@@ -47,6 +47,21 @@ def clean(t: str) -> str:
     return first[:160].strip()
 
 
+def call_many(texts: list) -> list:
+    """Birden çok başlığı tek istekte çevirir (her biri ayrı q=). Olmazsa boş döner."""
+    url = "https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=tr&" + "&".join("q=" + urllib.parse.quote(t) for t in texts)
+    r = subprocess.run(["curl", "-sS", "--max-time", "30", "-A", "Mozilla/5.0", "-w", "\n%{http_code}", url], capture_output=True, text=True)
+    body, _, code = r.stdout.rpartition("\n")
+    if code != "200":
+        return []
+    try:
+        d = json.loads(body)
+        out = [x if isinstance(x, str) else x[0] for x in d]
+        return out if len(out) == len(texts) else []
+    except Exception:
+        return []
+
+
 def call(text: str) -> list:
     for base in ENDPOINTS:
         for attempt in range(3):
@@ -76,14 +91,15 @@ def main() -> None:
         p["c"] = clean(p.get("t", ""))
     todo = list(dict.fromkeys(p["c"] for p in photos if p["c"] and p["c"] not in cache))
     print(f"{len(todo)} yeni başlık çevrilecek", file=sys.stderr, flush=True)
+    deadline = time.time() + float(os.environ.get("CEVIRI_DAKIKA", "40")) * 60
     i = 0
-    while i < len(todo):
+    while i < len(todo) and time.time() < deadline:
         batch, size = [], 0
         while i < len(todo) and size + len(todo[i]) + 1 < BATCH:
             batch.append(todo[i]); size += len(todo[i]) + 1; i += 1
         if not batch:
             batch = [todo[i][:BATCH]]; i += 1
-        out = call(SEP.join(batch))
+        out = call_many(batch) or call(SEP.join(batch))
         if len(out) == len(batch):
             for a, b in zip(batch, out):
                 cache[a] = b.strip()
@@ -96,6 +112,9 @@ def main() -> None:
         time.sleep(1)
         if i % 200 < len(batch):
             print(f"  {i}/{len(todo)}", file=sys.stderr, flush=True)
+            json.dump(cache, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    if i < len(todo):
+        print(f"Süre doldu; kalan {len(todo) - i} başlık bir sonraki çalışmada çevrilecek", file=sys.stderr)
     done = 0
     for p in photos:
         tr = cache.get(p.pop("c"), "")
