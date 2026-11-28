@@ -23,7 +23,6 @@ import coil.request.ImageRequest
 import com.salon.tv.R
 import com.salon.tv.data.Store
 import com.salon.tv.data.WeatherRepo
-import com.salon.tv.ui.clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -116,7 +115,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
 
     private fun tickClock() {
         if (!running) return
-        time.text = clock(LocalDateTime.now(), store.use24h)
+        time.text = LocalDateTime.now().format(CLOCK)
         weather.text = store.lastWeatherLine.substringBefore(" ·")
         handler.postDelayed(::tickClock, 15_000)
     }
@@ -190,6 +189,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     }
 
     companion object {
+        private val CLOCK = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
         const val SHOW_MS = 40_000L
     }
 }

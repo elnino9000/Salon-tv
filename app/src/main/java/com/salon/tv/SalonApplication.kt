@@ -10,7 +10,7 @@ import okhttp3.OkHttpClient
 /**
  * Tüm görseller tek bir yükleyiciden geçer:
  * - Wikimedia kimliği belirtilmeyen isteklere görsel vermez (403); bu yüzden açıklayıcı User-Agent
- * - Bellek ve disk önbelleği: daha önce görülen kapak/fotoğraf anında açılır
+ * - Disk önbelleği: daha önce gösterilen fotoğraf yeniden indirilmez
  */
 class SalonApplication : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -23,10 +23,10 @@ class SalonApplication : Application(), ImageLoaderFactory {
         }
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.30).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("gorseller")).maxSizeBytes(200L * 1024 * 1024).build() }
-        .respectCacheHeaders(false) // kapak ve fotoğraflar değişmez; her seferinde sunucuya sorma
+        .respectCacheHeaders(false) // fotoğraflar değişmez; her seferinde sunucuya sorma
         .build()
 
     companion object {
-        const val USER_AGENT = "SalonTV/1.0 (open-source Android TV launcher)"
+        const val USER_AGENT = "SalonTV/1.0 (open-source Android TV screensaver)"
     }
 }

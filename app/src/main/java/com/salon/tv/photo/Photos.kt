@@ -2,7 +2,6 @@ package com.salon.tv.photo
 
 import android.content.Context
 import com.salon.tv.data.Net
-import com.salon.tv.data.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -12,11 +11,11 @@ import java.io.File
 data class Photo(val url: String, val width: Int, val height: Int, val title: String, val year: String, val author: String, val category: String, val license: String)
 
 /**
- * Tarihten önemli fotoğrafların listesi. GitHub Actions her hafta tools/ekran_koruyucu.py ile
+ * Tarihten binlerce fotoğrafın listesi. GitHub Actions her hafta tools/ekran_koruyucu.py ile
  * yeni, rastgele bir seçki hazırlar (veri/ekran-koruyucu.json); TV günde bir indirir, dosyada saklar.
  */
 object Photos {
-    private const val URL_JSON = "https://raw.githubusercontent.com/${Updater.REPO}/main/veri/ekran-koruyucu.json"
+    private const val URL_JSON = "https://raw.githubusercontent.com/elnino9000/Salon-tv/main/veri/ekran-koruyucu.json"
     private const val DAY_MS = 24 * 60 * 60_000L
 
     @Volatile private var cache: List<Photo>? = null

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Piyasa TV: ekran koruyucuyu "Tarihten kareler" yapar (telefonda Termux'tan ya da bilgisayardan).
+# "Tarihten kareler" ekran koruyucusunu Google TV'ye kurar (telefonda Termux'tan ya da bilgisayardan).
 #
-# Google TV, dışarıdan kurulan ekran koruyucuların seçilmesine menüden izin vermez;
-# bu betik ayarı Wi‑Fi üzerinden (ADB) bir kez yapar. Her şey geri alınabilir.
+# Eklenti uygulama satırında görünmez; yalnızca ekran koruyucudur. Google TV, dışarıdan kurulan
+# ekran koruyucuların menüden seçilmesine izin vermez; bu betik kurulumu ve ayarı Wi‑Fi üzerinden
+# (ADB) bir kez yapar. Her şey geri alınabilir.
 #
 # Kullanım:  bash kur.sh            (TV'nin IP adresini sorar)
 #            bash kur.sh 192.168.1.50
@@ -10,7 +11,7 @@ set -uo pipefail
 
 PKG=com.salon.tv
 DREAM="$PKG/$PKG.photo.PhotoDream"
-SAVE="$HOME/.piyasa-eski-ekran-koruyucu"
+SAVE="$HOME/.tarih-eski-ekran-koruyucu"
 ADB="${ADB:-}"
 SERIAL=""
 
@@ -64,7 +65,12 @@ connect() {
 }
 
 set_saver() {
-  S pm list packages | grep -qx "package:$PKG" || { warn "Önce Piyasa uygulamasını TV'ye kur."; return; }
+  say "› Eklenti indiriliyor…"
+  local apk; apk="$(mktemp -d)/TarihtenKareler.apk"
+  curl -fsSL -o "$apk" "https://github.com/elnino9000/Salon-tv/releases/latest/download/TarihtenKareler.apk" \
+    || { warn "İndirilemedi; internet bağlantısını kontrol et."; return; }
+  A install -r "$apk" >/dev/null || { warn "TV'ye kurulamadı."; return; }
+  ok "Eklenti kuruldu (uygulama satırında görünmez)"
   local cur; cur=$(S settings get secure screensaver_components)
   [ "$cur" != "$DREAM" ] && [ ! -f "$SAVE" ] && printf '%s' "$cur" > "$SAVE"
   S settings put secure screensaver_components "$DREAM"
@@ -72,7 +78,7 @@ set_saver() {
   S settings put secure screensaver_activate_on_sleep 1
   S settings put system screen_off_timeout 1200000
   ok "Ekran koruyucu: Tarihten kareler, 20 dakika hareketsizlikte"
-  say "› Piyasa tam hızda derleniyor (1 dakika sürebilir)…"
+  say "› Eklenti derleniyor…"
   S cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 && ok "Derlendi"
   S am start -a android.intent.action.MAIN -n com.android.systemui/.Somnambulator >/dev/null 2>&1 \
     && ok "Deneme için ekran koruyucu şimdi açıldı; kumandada bir tuşa basınca kapanır"
@@ -87,14 +93,15 @@ restore_saver() {
   fi
   rm -f "$SAVE"
   ok "Google'ın ortam modu geri geldi"
+  A uninstall "$PKG" >/dev/null 2>&1 && ok "Eklenti TV'den kaldırıldı"
 }
 
 main() {
   ensure_adb
   connect "${1:-}"
   say ""
-  say "  1) Ekran koruyucuyu \"Tarihten kareler\" yap"
-  say "  2) Google'ın ortam moduna geri dön"
+  say "  1) \"Tarihten kareler\" ekran koruyucusunu kur / güncelle"
+  say "  2) Kaldır, Google'ın ortam moduna geri dön"
   case "$(ask "Seçim:")" in
     1) set_saver ;;
     2) restore_saver ;;

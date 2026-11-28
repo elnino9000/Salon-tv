@@ -28,18 +28,18 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - name: Dosyaları hazırla
         run: |
-          cp app/build/outputs/apk/release/app-release.apk Piyasa.apk
+          cp app/build/outputs/apk/release/app-release.apk TarihtenKareler.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Piyasa-apk
-          path: Piyasa.apk
+          name: TarihtenKareler-apk
+          path: TarihtenKareler.apk
       - name: Sürüm sayfasına yükle
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
-          name: Piyasa 0.1.${{ github.run_number }}
+          name: Tarihten kareler 0.1.${{ github.run_number }}
           files: |
-            Piyasa.apk
+            TarihtenKareler.apk
             kur.sh
           make_latest: true

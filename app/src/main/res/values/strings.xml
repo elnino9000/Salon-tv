@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Piyasa</string>
-    <string name="photo_dream_label">Tarihten kareler</string>
+    <string name="app_name">Tarihten kareler</string>
 </resources>
