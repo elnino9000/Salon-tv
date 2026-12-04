@@ -75,13 +75,26 @@ def read_list(path: str) -> list:
     return films
 
 
+def norm(t: str) -> str:
+    t = t.lower().translate(str.maketrans("çğıöşüâîûéèáàíóúñäë", "cgiosuaiueeaaiounae"))
+    return re.sub(r"[^a-z0-9]+", "", t)
+
+
 def find(title: str, year: int) -> dict:
-    """Listedeki adı ve yılı TMDB'de bulur; en çok oy alan eşleşme seçilir."""
+    """Listedeki adı ve yılı TMDB'de bulur. Adı tutmayan (yalnızca benzeyen) sonuçlar alınmaz."""
+    q = norm(title)
     for params in ({"year": year}, {}):
-        res = api("/search/movie", query=title, include_adult="false", **params).get("results", [])
-        res = [r for r in res if r.get("release_date", "")[:4].isdigit() and abs(int(r["release_date"][:4]) - year) <= 1]
-        if res:
-            return max(res, key=lambda r: r.get("vote_count", 0))
+        res = api("/search/movie", query=title, include_adult="false", language="tr-TR", **params).get("results", [])
+        ok = []
+        for r in res:
+            y = r.get("release_date", "")[:4]
+            if not y.isdigit() or abs(int(y) - year) > 1:
+                continue
+            names = [norm(r.get("title", "")), norm(r.get("original_title", ""))]
+            if any(n and (n == q or (len(q) >= 6 and (q in n or n in q))) for n in names):
+                ok.append(r)
+        if ok:
+            return max(ok, key=lambda r: r.get("vote_count", 0))
     return {}
 
 
@@ -100,11 +113,14 @@ def film_images(m: dict, turkish: bool) -> list:
     year = (d.get("release_date") or "")[:4]
     director = ", ".join(c["name"] for c in d.get("credits", {}).get("crew", []) if c.get("job") == "Director")[:60]
     stars = ", ".join(c["name"] for c in d.get("credits", {}).get("cast", [])[:2])
-    # Bilgi notu: TMDB'deki Türkçe slogan (yoksa İngilizcesi). Kareye özel açıklama TMDB'de yok; uydurulmaz.
+    # Bilgi notu: TMDB'deki Türkçe slogan (yoksa Türkçe özetin ilk cümlesi). Kareye özel açıklama TMDB'de yok; uydurulmaz.
     tagline = (d.get("tagline") or "").strip()
-    if not tagline:
-        tagline = (api(f"/movie/{m['id']}", language="en-US").get("tagline") or "").strip()
-    base = {"t": orig, "tr": tr_title, "y": year, "a": "TMDB", "l": "TMDB", "d": director, "o": stars, "s": tagline[:140]}
+    if not tagline:  # Türkçe slogan yoksa Türkçe özetin ilk cümlesi
+        ov = (d.get("overview") or "").strip()
+        tagline = re.split(r"(?<=[.!?…])\s", ov, 1)[0] if ov else ""
+        if len(tagline) > 140:
+            tagline = tagline[:137].rsplit(" ", 1)[0] + "…"
+    base = {"t": orig, "tr": tr_title, "y": year, "a": "TMDB", "l": "TMDB", "d": director, "o": stars, "s": tagline}
     out = []
     # Sahneler: yazısız (dil yok), geniş
     scenes = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None and b.get("width", 0) >= 1920]
