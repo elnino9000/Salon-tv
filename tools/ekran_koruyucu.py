@@ -1,25 +1,21 @@
 #!/usr/bin/env python3
-"""Ekran koruyucu: kült ve unutulmaz filmlerin afişleri ve sahneleri → ekran-koruyucu.json
+"""Ekran koruyucu: efsane ve kült filmlerin unutulmaz sahneleri ve afişleri → ekran-koruyucu.json
+
+Film listesi elle seçilmiştir: veri/filmler.txt (Yeşilçam ve yerli klasikler, dünya sinemasının kült filmleri).
+Film eklemek ya da çıkarmak için o dosyayı düzenlemek yeter.
 
 Kaynak: TMDB (The Movie Database) API. Görseller ve bilgiler TMDB'den olduğu gibi alınır;
-ekranda her görselin altında "TMDB" yazar.
-
-Film havuzu (her çalışmada yeniden toplanır, böylece yeni klasikler de girer):
-- TMDB'de en yüksek puanlı filmler
-- En çok oy alan (en bilinen) filmler
-- "cult film" anahtar kelimeli filmler
-- 2000 öncesinin en sevilen filmleri
-- Türk sineması: Yeşilçam ve Türk klasikleri (orijinal dili Türkçe olan en çok oy alanlar)
-
-Her çalışmada havuzdan rastgele bir seçki yapılır. Her film için:
-- en beğenilen 3 sahne (backdrop): üzerinde yazı olmayan, en az 1920 px geniş
-- en beğenilen 1 afiş: önce Türkçe afiş, yoksa İngilizce, yoksa filmin kendi dilinde; en az 1500 px yüksek
+ekranda her görselin altında "TMDB" yazar. Her film için:
+- sahneler: üzerinde yazı olmayan, en az 1920 px geniş karelerden TMDB'de en beğenilen 10 tanesi arasından 5'i
+  (her seçkide başka 5'i; en beğenilenler en iyi bilinen sahnelerdir)
+- afiş: önce Türkçe, yoksa İngilizce, yoksa filmin kendi dilinde; en beğenilen 3 afişten biri, en az 1500 px yüksek
 
 Kullanım: TMDB_ANAHTAR=... python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
 """
 import json
 import os
 import random
+import re
 import sys
 import time
 import urllib.error
@@ -30,8 +26,7 @@ from datetime import datetime, timezone
 API = "https://api.themoviedb.org/3"
 IMG = "https://image.tmdb.org/t/p/original"
 KEY = os.environ.get("TMDB_ANAHTAR", "").strip()
-SECIM = 830          # her çalışmada seçilecek film sayısı (yaklaşık 3.000 görsel)
-TURK_EN_AZ = 140     # seçkide en az bu kadar Türk filmi (havuzda varsa)
+LISTE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "veri", "filmler.txt")
 
 
 def api(path: str, **params) -> dict:
@@ -65,33 +60,28 @@ def pages(path: str, n: int, **params) -> list:
     return out
 
 
-def pool() -> tuple:
-    films, turk = {}, {}
+def read_list(path: str) -> list:
+    films, turkish = [], False
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if line.startswith("##"):
+            turkish = "TÜRK" in line.upper()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"^(.*?)\s*\((\d{4})\)\s*$", line)
+        if m:
+            films.append((m.group(1), int(m.group(2)), turkish))
+    return films
 
-    def add(lst, target):
-        for m in lst:
-            if not m.get("adult"):
-                target[m["id"]] = m
 
-    add(pages("/movie/top_rated", 50), films)
-    print(f"en yüksek puanlılar: {len(films)}", file=sys.stderr, flush=True)
-    add(pages("/discover/movie", 50, sort_by="vote_count.desc", include_adult="false"), films)
-    print(f"+ en bilinenler: {len(films)}", file=sys.stderr, flush=True)
-    add(pages("/discover/movie", 15, sort_by="vote_average.desc", include_adult="false",
-              **{"vote_count.gte": 1500, "primary_release_date.lte": "1999-12-31"}), films)
-    print(f"+ 2000 öncesi klasikler: {len(films)}", file=sys.stderr, flush=True)
-    kws = [k["id"] for k in api("/search/keyword", query="cult film").get("results", [])
-           if k.get("name", "").lower() in ("cult film", "cult classic", "cult movie")]
-    if kws:
-        add(pages("/discover/movie", 15, sort_by="vote_count.desc", include_adult="false",
-                  with_keywords="|".join(map(str, kws))), films)
-    print(f"+ kült filmler: {len(films)}", file=sys.stderr, flush=True)
-    add(pages("/discover/movie", 15, sort_by="vote_count.desc", include_adult="false",
-              with_original_language="tr", **{"vote_count.gte": 30}), turk)
-    print(f"Türk filmleri: {len(turk)}", file=sys.stderr, flush=True)
-    for k in turk:
-        films.pop(k, None)
-    return list(films.values()), list(turk.values())
+def find(title: str, year: int) -> dict:
+    """Listedeki adı ve yılı TMDB'de bulur; en çok oy alan eşleşme seçilir."""
+    for params in ({"year": year}, {}):
+        res = api("/search/movie", query=title, include_adult="false", **params).get("results", [])
+        res = [r for r in res if r.get("release_date", "")[:4].isdigit() and abs(int(r["release_date"][:4]) - year) <= 1]
+        if res:
+            return max(res, key=lambda r: r.get("vote_count", 0))
+    return {}
 
 
 def best(images: list, n: int) -> list:
@@ -111,14 +101,15 @@ def film_images(m: dict, turkish: bool) -> list:
     out = []
     # Sahneler: yazısız (dil yok), geniş
     scenes = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None and b.get("width", 0) >= 1920]
-    for b in best(scenes, 3):
+    top = best(scenes, 10)
+    for b in random.sample(top, min(5, len(top))):
         out.append(dict(base, u=IMG + b["file_path"], w=b["width"], h=b["height"], g="sahne"))
     # Afiş: Türkçe > İngilizce > filmin kendi dili
     posters = [p for p in imgs.get("posters", []) if p.get("height", 0) >= 1500]
     for lang in ("tr", "en", d.get("original_language")):
-        pick = best([p for p in posters if p.get("iso_639_1") == lang], 1)
+        pick = best([p for p in posters if p.get("iso_639_1") == lang], 3)
         if pick:
-            p = pick[0]
+            p = random.choice(pick)
             out.append(dict(base, u=IMG + p["file_path"], w=p["width"], h=p["height"], g="turk-afis" if turkish else "afis"))
             break
     return out
@@ -127,19 +118,20 @@ def film_images(m: dict, turkish: bool) -> list:
 def main() -> None:
     if not KEY:
         sys.exit("TMDB_ANAHTAR yok. GitHub > Settings > Secrets and variables > Actions'a ekle.")
-    films, turk = pool()
-    random.shuffle(films)
-    random.shuffle(turk)
-    nt = min(len(turk), max(TURK_EN_AZ, SECIM // 6))
-    chosen = [(m, True) for m in turk[:nt]] + [(m, False) for m in films[: SECIM - nt]]
-    print(f"Bu seçki: {len(chosen)} film ({nt} Türk)", file=sys.stderr, flush=True)
-
-    items = []
-    for i, (m, t) in enumerate(chosen, 1):
-        items += film_images(m, t)
-        if i % 100 == 0:
-            print(f"  {i}/{len(chosen)} film, {len(items)} görsel", file=sys.stderr, flush=True)
+    films = read_list(LISTE)
+    print(f"Listede {len(films)} film", file=sys.stderr, flush=True)
+    items, missing = [], []
+    for i, (title, year, turkish) in enumerate(films, 1):
+        m = find(title, year)
+        if not m:
+            missing.append(f"{title} ({year})")
+            continue
+        items += film_images(m, turkish)
+        if i % 50 == 0:
+            print(f"  {i}/{len(films)} film, {len(items)} görsel", file=sys.stderr, flush=True)
         time.sleep(0.05)
+    if missing:
+        print(f"TMDB'de bulunamayan {len(missing)} film: " + "; ".join(missing), file=sys.stderr)
 
     uniq = list({p["u"]: p for p in items}.values())
     random.shuffle(uniq)

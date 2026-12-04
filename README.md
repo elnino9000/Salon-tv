@@ -12,8 +12,8 @@ Görseller ve film bilgileri **TMDB**'den (The Movie Database) gelir. *This prod
 
 `tools/ekran_koruyucu.py` haftada iki kez (pazartesi ve perşembe) yeni bir seçki yapar (`veri/ekran-koruyucu.json`):
 
-- **Film havuzu:** TMDB'nin en yüksek puanlı filmleri, en bilinen filmler, 2000 öncesi klasikler, "kült film" etiketli filmler, Yeşilçam ve Türk klasikleri
-- **Her seçki:** havuzdan rastgele yaklaşık 830 film (3.000 civarı görsel); her filmden en beğenilen 3 sahne (yazısız, en az 1920 px) ve 1 afiş (önce Türkçe afiş)
+- **Film listesi elle seçilmiştir:** `veri/filmler.txt` — Yeşilçam ve yerli klasikler (Sevmek Zamanı, Hababam Sınıfı, Selvi Boylum Al Yazmalım, Dönüş, Eşkıya…) ve dünya sinemasının kült filmleri (Casablanca, Rear Window, The Godfather, A Streetcar Named Desire…). Film eklemek ya da çıkarmak için bu dosyayı düzenle.
+- **Her film için:** TMDB'de en beğenilen 10 sahneden 5'i (yazısız, en az 1920 px; her seçkide başka 5'i) ve 1 afiş (önce Türkçe afiş)
 - Ekranda filmin Türkçe adı, yılı ve "TMDB" yazar
 
 Dik afişler kırpılmadan, arkada kendi bulanık görüntüsüyle gösterilir. Her kare 40 saniye durur; bütün liste bitmeden hiçbiri tekrar etmez. Köşede saat ve hava durumu yazar.
