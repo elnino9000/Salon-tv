@@ -144,16 +144,20 @@ def main() -> None:
         sys.exit("TMDB_ANAHTAR yok. GitHub > Settings > Secrets and variables > Actions'a ekle.")
     films = read_list(LISTE)
     print(f"Listede {len(films)} film", file=sys.stderr, flush=True)
-    items, missing = [], []
+    items, missing, seen = [], [], set()
     for i, (title, year, turkish) in enumerate(films, 1):
         m = find(title, year)
         if not m:
             missing.append(f"{title} ({year})")
             continue
+        if m["id"] in seen:  # listede iki kez geçen film
+            continue
+        seen.add(m["id"])
         items += film_images(m, turkish)
         if i % 50 == 0:
             print(f"  {i}/{len(films)} film, {len(items)} görsel", file=sys.stderr, flush=True)
         time.sleep(0.05)
+    print(f"Bulunan film: {len(seen)}", file=sys.stderr)
     if missing:
         print(f"TMDB'de bulunamayan {len(missing)} film: " + "; ".join(missing), file=sys.stderr)
 
