@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# "Tarihten kareler" ekran koruyucusunu Google TV'ye kurar (telefonda Termux'tan ya da bilgisayardan).
+# "Sinemadan kareler" ekran koruyucusunu Google TV'ye kurar (telefonda Termux'tan ya da bilgisayardan).
 #
 # Eklenti uygulama satırında görünmez; yalnızca ekran koruyucudur. Google TV, dışarıdan kurulan
 # ekran koruyucuların menüden seçilmesine izin vermez; bu betik kurulumu ve ayarı Wi‑Fi üzerinden
@@ -66,8 +66,8 @@ connect() {
 
 set_saver() {
   say "› Eklenti indiriliyor…"
-  local apk; apk="$(mktemp -d)/TarihtenKareler.apk"
-  curl -fsSL -o "$apk" "https://github.com/elnino9000/Salon-tv/releases/latest/download/TarihtenKareler.apk" \
+  local apk; apk="$(mktemp -d)/SinemadanKareler.apk"
+  curl -fsSL -o "$apk" "https://github.com/elnino9000/Salon-tv/releases/latest/download/SinemadanKareler.apk" \
     || { warn "İndirilemedi; internet bağlantısını kontrol et."; return; }
   A install -r "$apk" >/dev/null || { warn "TV'ye kurulamadı."; return; }
   ok "Eklenti kuruldu (uygulama satırında görünmez)"
@@ -79,7 +79,7 @@ set_saver() {
   S settings put secure screensaver_enabled 1
   S settings put secure screensaver_activate_on_sleep 1
   S settings put system screen_off_timeout 1200000
-  ok "Ekran koruyucu: Tarihten kareler, 20 dakika hareketsizlikte"
+  ok "Ekran koruyucu: Sinemadan kareler, 20 dakika hareketsizlikte"
   say "› Eklenti derleniyor…"
   S cmd package compile -m speed -f "$PKG" >/dev/null 2>&1 && ok "Derlendi"
   show_now

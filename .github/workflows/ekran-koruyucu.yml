@@ -1,8 +1,8 @@
-name: Ekran koruyucu fotoğrafları
+name: Ekran koruyucu: sinema
 on:
   schedule:
-    # Haftada bir yeni seçki (pazartesi gecesi)
-    - cron: '41 2 * * 1'
+    # Haftada iki yeni seçki (pazartesi ve perşembe gecesi)
+    - cron: '41 2 * * 1,4'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Wikimedia Commons seçkin resimlerinden seç
+      - name: Wikimedia Commons'tan film afişleri ve kareleri seç
         run: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
       - name: Türkçe açıklamalar
         run: python3 tools/cevir.py veri/ekran-koruyucu.json veri/ceviri.json

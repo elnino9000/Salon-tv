@@ -2,7 +2,7 @@ package com.salon.tv.photo
 
 import android.service.dreams.DreamService
 
-/** Sistem ekran koruyucusu: "Tarihten kareler". */
+/** Sistem ekran koruyucusu: "Sinemadan kareler". */
 class PhotoDream : DreamService() {
     private var view: PhotoShowView? = null
 

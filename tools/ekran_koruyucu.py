@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Ekran koruyucu: tarihten önemli fotoğraflar (savaşlar, olaylar, insanlar, şehirler) → ekran-koruyucu.json
+"""Ekran koruyucu: eski sinemadan unutulmaz kareler ve film afişleri → ekran-koruyucu.json
 
-Kaynak: Wikimedia Commons. Önce topluluğun seçtiği "Seçkin tarihî resimler"in hepsi, sonra büyük tarihî
-arşivlerden (dünya savaşları, Gelibolu, Kurtuluş Savaşı, Atatürk, eski İstanbul, Prokudin-Gorski renkli
-fotoğrafları, Apollo, büyük fotoğrafçılar…) rastgele, yatay ve yüksek çözünürlüklü kareler. Haritalar,
-tablolar, belgeler ve ağır sahneler atlanır. GitHub Actions bunu haftada bir çalıştırır; seçki her hafta değişir.
+Kaynak: Wikimedia Commons. Commons yalnızca özgür ya da telif süresi dolmuş (kamu malı) görselleri barındırır:
+1910–1970'lerin film afişleri, lobi kartları, tanıtım fotoğrafları, sessiz film kareleri ve kamu malı fragmanlardan
+alınmış kareler. Her kaynaktan rastgele, ekrana yetecek çözünürlükte görseller seçilir. GitHub Actions bunu
+haftada iki kez çalıştırır; seçki her seferinde değişir.
 Wikimedia API kurallarına uyulur: sıralı istekler, açıklayıcı User-Agent, 429/maxlag durumunda bekleme.
 
 Kullanım: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
@@ -20,73 +20,61 @@ import urllib.parse
 from datetime import datetime, timezone
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "SalonTV/1.0 (open-source Android TV app; weekly screensaver list)"
-PREFIX = "Featured pictures/Historical"
-# Seçkin (küratörlü) kategoriler: hepsi alınır
-FEATURED = [
-    "Featured historical images", "Featured pictures of history",
-    "Featured pictures of World War I", "Featured pictures of World War II",
-    "Featured pictures of military history", "Featured pictures of historical events",
+UA = "SalonTV/1.1 (open-source Android TV app; weekly screensaver list)"
+
+# (kategori, derinlik, en fazla alt kategori, en fazla görsel, tür)
+# tür "afis": dik ya da yatay, kırpılmadan gösterilir. tür "kare": yalnızca yatay film kareleri.
+# Commons'ta olmayan bir kategori adı sorun çıkarmaz, boş döner.
+POSTERS = [
+    ("Film posters", 3, 400, 1500, "afis"),
+    ("Film posters of the United States", 2, 200, 800, "afis"),
+    ("Lobby cards", 2, 120, 500, "afis"),
+    ("Featured pictures of film posters", 1, 10, 200, "afis"),
+    ("Film posters of Turkey", 2, 60, 300, "afis"),
+    ("Film posters of Italy", 2, 60, 200, "afis"),
+    ("Film posters of France", 2, 60, 200, "afis"),
+    ("Film posters of Germany", 2, 60, 200, "afis"),
+    ("Film posters of Poland", 2, 60, 150, "afis"),
+    ("Film posters of the Soviet Union", 2, 60, 150, "afis"),
+    ("Film posters of Japan", 2, 60, 150, "afis"),
+    ("Yeşilçam", 2, 60, 200, "afis"),
+] + [(f"{y} film posters of the United States", 1, 20, 40, "afis") for y in range(1910, 1978)] \
+  + [(f"{y} film posters", 1, 20, 25, "afis") for y in range(1910, 1978)]
+
+STILLS = [
+    ("Film stills", 2, 200, 1200, "kare"),
+    ("Silent film stills", 2, 40, 300, "kare"),
+    ("Film trailer screenshots", 2, 800, 1800, "kare"),
+    ("Warner Bros. publicity photos", 1, 20, 150, "kare"),
+    ("Publicity photographs", 2, 80, 300, "kare"),
+    ("Film scenes", 2, 80, 300, "kare"),
+    ("Silent films", 2, 300, 800, "kare"),
+    ("Charlie Chaplin", 2, 60, 200, "kare"),
+    ("Buster Keaton", 2, 40, 150, "kare"),
+    ("Harold Lloyd", 2, 30, 100, "kare"),
+    ("Laurel and Hardy", 2, 30, 100, "kare"),
+    ("Metropolis (1927 film)", 1, 20, 60, "kare"),
+    ("Nosferatu (1922 film)", 1, 20, 60, "kare"),
+    ("A Trip to the Moon", 1, 20, 40, "kare"),
+    ("The Cabinet of Dr. Caligari", 1, 20, 40, "kare"),
+    ("The General (1926 film)", 1, 20, 40, "kare"),
+    ("Casablanca (film)", 2, 20, 60, "kare"),
+    ("Gone with the Wind (film)", 2, 20, 60, "kare"),
+    ("The Wizard of Oz (1939 film)", 2, 20, 60, "kare"),
+    ("Night of the Living Dead (1968 film)", 1, 10, 30, "kare"),
+    ("Charade (screenshots)", 1, 10, 40, "kare"),
+    ("Hollywood in the 1920s", 1, 20, 60, "kare"),
+    ("Hollywood in the 1930s", 1, 20, 60, "kare"),
+    ("Hollywood in the 1940s", 1, 20, 60, "kare"),
 ]
-# Büyük tarihî arşivler: (kategori, derinlik, en fazla alt kategori, en fazla fotoğraf)
-# Yalnızca yatay ve büyük kareler alınır. Vahşet/ceset içeren kategoriler bilerek yok (aile ekranı).
-ARCHIVES = [
-    ("Photographs by Sergey Prokudin-Gorsky", 2, 40, 600),      # 1905-1915 renkli fotoğraflar
-    ("Prokudin-Gorskii Collection (LOC)", 2, 40, 400),
-    ("Photographs of World War I", 3, 120, 500),
-    ("Photographs of World War II", 3, 120, 600),
-    ("World War II", 3, 250, 900),
-    ("United States Army Signal Corps photographs of World War II", 2, 60, 300),
-    ("Imperial War Museums - Second World War official collection", 2, 60, 400),
-    ("Gallipoli campaign", 2, 60, 250),
-    ("Turkish War of Independence", 2, 60, 250),
-    ("Photographs of Mustafa Kemal Atatürk", 1, 20, 200),
-    ("Mustafa Kemal Atatürk in photography", 1, 20, 200),
-    ("Mustafa Kemal Atatürk", 2, 40, 200),
-    ("Abdullah Frères", 1, 20, 200),
-    ("Photographs by Sébah & Joaillier", 1, 20, 200),
-    ("Photographs by Abdullah Frères", 1, 20, 200),
-    ("Istanbul in the 1900s", 2, 40, 150),
-    ("Istanbul in the 19th century", 2, 40, 150),
-    ("Apollo 11", 2, 40, 200),
-    ("Apollo program", 2, 60, 250),
-    ("Photographs by Dorothea Lange", 1, 20, 200),
-    ("Photographs by Lewis Hine", 1, 20, 200),
-    ("Photographs by Mathew Brady", 1, 20, 200),
-    ("Photographs by Ansel Adams", 1, 20, 150),
-    ("Photographs by Frank Hurley", 1, 20, 150),
-    ("RMS Titanic (ship, 1912)", 2, 30, 100),
-    ("Wright brothers", 2, 30, 100),
-    ("1906 San Francisco earthquake and fire", 2, 30, 100),
-    ("Hindenburg disaster", 1, 10, 40),
-    ("Dust Bowl", 1, 20, 100),
-    ("Great Depression in the United States", 2, 40, 150),
-    ("March on Washington for Jobs and Freedom", 1, 10, 60),
-    ("Women's suffrage in the United States", 2, 30, 100),
-    ("Ellis Island", 2, 30, 100),
-    ("Fall of the Berlin Wall (1989)", 1, 20, 100),
-    ("Istanbul in the 1910s", 1, 30, 60), ("Istanbul in the 1920s", 1, 30, 60), ("Istanbul in the 1930s", 1, 30, 60),
-    ("Ankara in the 1920s", 1, 30, 60), ("Ankara in the 1930s", 1, 30, 60), ("Izmir in the 1920s", 1, 20, 40),
-    ("Paris in the 1900s", 1, 30, 50), ("Paris in the 1920s", 1, 30, 50), ("Paris in the 1940s", 1, 30, 50),
-    ("London in the 1900s", 1, 30, 50), ("London in the 1940s", 1, 30, 50),
-    ("New York City in the 1900s", 1, 30, 50), ("New York City in the 1930s", 1, 30, 50),
-    ("Berlin in the 1920s", 1, 30, 50), ("Berlin in the 1940s", 1, 30, 50),
-    ("Tokyo in the 1920s", 1, 30, 40), ("Moscow in the 1900s", 1, 30, 40), ("Cairo in the 1900s", 1, 30, 40),
-    ("Jerusalem in the 1900s", 1, 30, 40), ("Rome in the 1900s", 1, 30, 40), ("Vienna in the 1900s", 1, 30, 40),
-    ("Moon landing", 2, 30, 100),
-    ("Construction of the Empire State Building", 1, 10, 60),
-    ("Russian Revolution of 1917", 2, 30, 100),
-    ("Klondike Gold Rush", 2, 30, 80),
-    ("Antarctic expeditions", 2, 40, 150),
-]
-GRAPHIC = re.compile(r"corpse|dead bod|bodies|execution|massacre|atrocit|holocaust|concentration camp|lynch|hanging|wounded|casualt|mass grave|buchenwald|auschwitz|dachau|bergen-belsen|treblinka", re.I)
-# Bu galeriler/kategoriler/dosyalar fotoğraf değil: harita, belge, nesne, tablo vb.
-SKIP = re.compile(r"\bmaps?\b|document|object|coin|stamp|poster|\bart\b|painting|drawing|illustration|banknote|manuscript|flag|seal|chart|diagram|sculpture|icon", re.I)
-SKIP_FILE = re.compile(r"\bmap\b|karte|carte|\bplan\b|chart|poster|painting|gemälde|engraving|lithograph|\.svg$|\.tiff?$|\.png$|\.gif$|\.pdf$|\.djvu$|\.webm$|\.ogv$", re.I)
-# Dosyanın kendi kategorilerinde bunlar geçiyorsa fotoğraf değildir
-NOT_PHOTO = re.compile(r"painting|drawing|engraving|lithograph|etching|woodcut|illustration|maps? of|cartograph|manuscript|watercolou?r|sculpture|posters", re.I)
-MIN_SIDE = 1100   # kısa kenar en az; dik fotoğraflar da alınır, ekranda bütün olarak gösterilir
-MIN_RATIO = 0.6
+
+# Aile ekranı: vahşet, kan ve çıplaklık içerenler alınmaz
+GRAPHIC = re.compile(r"corpse|dead bod|execution|massacre|atrocit|lynch|gore\b|nud(e|ity)|naked|topless|erotic|sexploitation|exploitation film|nazi propaganda|swastika", re.I)
+# Bu alt kategoriler film görseli değil: logolar, belgeler, binalar, mezarlar, heykeller…
+SKIP = re.compile(r"logo|signature|autograph|\bgrave|tomb|statue|sculpture|\bstar on|walk of fame|document|letter|\bmaps?\b|building|theat(er|re)s? in|cinemas? in|stamp|coin|banknote|caricature|cartoon|comic|text|audio|video|sound", re.I)
+SKIP_FILE = re.compile(r"\blogo\b|signature|autograph|\.svg$|\.tiff?$|\.gif$|\.pdf$|\.djvu$|\.webm$|\.ogv$|\.ogg$|\.mp3$|\.wav$|\.flac$", re.I)
+# Film karelerinde (tür "kare") çizim/tablo istemiyoruz; afişler zaten çizimdir, onlara uygulanmaz
+NOT_PHOTO = re.compile(r"painting|drawing|engraving|etching|woodcut|maps? of|cartograph|manuscript|watercolou?r|sculpture|caricature", re.I)
 PAUSE = 0.3
 
 
@@ -117,36 +105,24 @@ def text(meta: dict, key: str) -> str:
 def title_from_file(t: str) -> str:
     t = re.sub(r"^File:", "", t)
     t = re.sub(r"\.(jpe?g|png|tiff?|webp)$", "", t, flags=re.I)
-    t = re.sub(r"\s*\((LOC|NARA|cropped|restored|retouched|[0-9a-z-]{8,})[^)]*\)", "", t, flags=re.I)
     return re.sub(r"[_]+", " ", t).strip()
 
 
+def film_title(t: str) -> str:
+    """'Casablanca, trailer screenshot (12)' → 'Casablanca'; afiş/fragman/lobi kartı gibi ekler atılır."""
+    t = re.sub(r"\s*\((LOC|NARA|cropped|restored|retouched|[0-9a-z-]{8,})[^)]*\)", "", t, flags=re.I)
+    t = re.sub(r"\b(theatrical )?(release )?(one[- ]sheet |half[- ]sheet |insert |window card |re-?release )*"
+               r"(film |movie |theatrical )?(poster|lobby card|trailer screenshot|trailer|screenshot|screen ?cap(ture)?|"
+               r"publicity (photo(graph)?|still)|promotional (photo(graph)?|still)|film still|still)s?\b", "", t, flags=re.I)
+    t = re.sub(r"\s*\(\s*\d*\s*\)\s*$", "", t)
+    t = re.sub(r"^\s*(for|of|from)\s+", "", t, flags=re.I)
+    t = re.sub(r"\s{2,}", " ", t).strip(" -–,.;:")
+    return t
+
+
 def year(meta: dict) -> str:
-    m = re.search(r"\b(1[5-9]\d\d|20[0-2]\d)\b", text(meta, "DateTimeOriginal") or text(meta, "DateTime"))
+    m = re.search(r"\b(18[89]\d|19\d\d|20[0-2]\d)\b", text(meta, "DateTimeOriginal") or text(meta, "DateTime"))
     return m.group(1) if m else ""
-
-
-def galleries() -> list:
-    out, cont = [], {}
-    while True:
-        d = api(dict(action="query", list="allpages", apnamespace=4, apprefix=PREFIX, aplimit=500, **cont))
-        out += [p["title"] for p in d.get("query", {}).get("allpages", [])]
-        if "continue" not in d:
-            return out
-        cont = d["continue"]
-        time.sleep(PAUSE)
-
-
-def gallery_files(page: str) -> list:
-    out, cont = [], {}
-    while True:
-        d = api(dict(action="query", titles=page, prop="images", imlimit=500, **cont))
-        for p in d.get("query", {}).get("pages", []):
-            out += [i["title"] for i in p.get("images", [])]
-        time.sleep(PAUSE)
-        if "continue" not in d:
-            return out
-        cont = d["continue"]
 
 
 def members(cat: str, typ: str) -> list:
@@ -160,21 +136,22 @@ def members(cat: str, typ: str) -> list:
         cont = d["continue"]
 
 
-def category_files(root: str, depth: int = 3, max_cats: int = 150) -> list:
+def category_files(root: str, depth: int, max_cats: int) -> list:
     files, seen, queue = [], set(), [(root, 0)]
     while queue and len(seen) < max_cats:
         cat, d = queue.pop(0)
-        if cat in seen or (d > 0 and SKIP.search(cat)):
+        if cat in seen or (d > 0 and SKIP.search(cat)) or GRAPHIC.search(cat):
             continue
         seen.add(cat)
         files += members(cat, "file")
         if d < depth:
-            queue += [(c.split(":", 1)[1], d + 1) for c in members(cat, "subcat")]
+            subs = [c.split(":", 1)[1] for c in members(cat, "subcat")]
+            random.shuffle(subs)  # her hafta başka alt kategoriler
+            queue += [(c, d + 1) for c in subs]
     return files
 
 
-def describe(titles: list, strict: bool = False, cap: int = 10**9, group: str = "seçkin") -> list:
-    """strict: büyük arşivler için yalnızca yatay (≥1,25) ve kısa kenarı ≥1500 px kareler, 2000 sonrası yok."""
+def describe(titles: list, kind: str, cap: int, group: str) -> list:
     found = []
     for i in range(0, len(titles), 50):
         if len(found) >= cap:
@@ -184,21 +161,27 @@ def describe(titles: list, strict: bool = False, cap: int = 10**9, group: str = 
         for p in d.get("query", {}).get("pages", []):
             ii = (p.get("imageinfo") or [{}])[0]
             w, h = ii.get("width", 0), ii.get("height", 1)
-            if min(w, h) < (1500 if strict else MIN_SIDE) or w / h < (1.25 if strict else MIN_RATIO) or "url" not in ii:
+            if "url" not in ii:
                 continue
+            if kind == "afis":
+                # Afiş ve lobi kartı: TV yüksekliğini dolduracak kadar büyük olsun
+                if h < 1100 or not 0.45 <= w / h <= 1.8 or (w > h and w < 1400):
+                    continue
+            else:
+                # Film karesi: yatay ve en az 1200 px geniş
+                if w < 1200 or w / h < 1.2:
+                    continue
             m = ii.get("extmetadata", {})
             cats = text(m, "Categories")
-            if NOT_PHOTO.search(cats) or GRAPHIC.search(cats + " " + p["title"]):
+            if GRAPHIC.search(cats + " " + p["title"]) or (kind == "kare" and NOT_PHOTO.search(cats)):
                 continue
-            y = year(m)
-            if strict and y and int(y) > 2000:
-                continue
+            t = film_title(text(m, "ObjectName") or title_from_file(p["title"])) or title_from_file(p["title"])
             found.append({
                 "u": ii["url"].split("?")[0],  # Wikimedia'nın eklediği takip parametreleri olmadan
                 "w": w,
                 "h": h,
-                "t": (text(m, "ObjectName") or title_from_file(p["title"]))[:120],
-                "y": y,
+                "t": t[:120],
+                "y": year(m),
                 "g": group,
                 "a": text(m, "Artist")[:80],
                 "l": text(m, "LicenseShortName")[:30],
@@ -215,35 +198,26 @@ def main() -> None:
         seen.update(out)
         return out
 
-    # 1) Seçkin tarihî fotoğraflar: hepsi
-    titles = []
-    for page in galleries():
-        sub = page.split(PREFIX, 1)[-1]
-        if not SKIP.search(sub):
-            titles += gallery_files(page)
-    for c in FEATURED:
-        titles += category_files(c)
-    photos = describe(fresh(titles))
-    print(f"seçkin: {len(photos)}", file=sys.stderr, flush=True)
-
-    # 2) Büyük arşivler: her birinden rastgele, sınırlı sayıda
-    for cat, depth, max_cats, cap in ARCHIVES:
+    photos = []
+    for cat, depth, max_cats, cap, kind in POSTERS + STILLS:
         cand = fresh(category_files(cat, depth, max_cats))
         random.shuffle(cand)
-        got = describe(cand[: cap * 4], strict=True, cap=cap, group=cat)
+        got = describe(cand[: cap * 4], kind, cap, cat)
         photos += got
-        print(f"{cat}: {len(cand)} aday → {len(got)}", file=sys.stderr, flush=True)
+        if cand:
+            print(f"{cat}: {len(cand)} aday → {len(got)}", file=sys.stderr, flush=True)
 
     uniq = list({p["u"]: p for p in photos}.values())
     random.shuffle(uniq)
+    afis = sum(1 for p in uniq if p["w"] / p["h"] < 1.2)
+    print(f"Toplam: {len(uniq)} (afiş/dik: {afis}, yatay kare: {len(uniq) - afis})", file=sys.stderr)
     if len(uniq) < 100:
-        sys.exit(f"Çok az fotoğraf ({len(uniq)}); Wikimedia erişilemiyor olabilir.")
+        sys.exit(f"Çok az görsel ({len(uniq)}); Wikimedia erişilemiyor olabilir.")
     out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "source": "Wikimedia Commons",
-           "categories": {"tarih": {"label": "Tarihten kareler", "photos": uniq}}}
+           "categories": {"sinema": {"label": "Sinemadan kareler", "photos": uniq}}}
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"Toplam: {len(uniq)}", file=sys.stderr)
 
 
 if __name__ == "__main__":

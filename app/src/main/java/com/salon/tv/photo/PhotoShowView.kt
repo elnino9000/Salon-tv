@@ -38,7 +38,10 @@ import kotlin.random.Random
 class PhotoShowView(context: Context) : FrameLayout(context) {
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
-    private val layers = arrayOf(ImageView(context), ImageView(context))
+    // Her katman: arkada aynı görselin bulanık, karartılmış hâli (dik afişlerde boşluk kalmasın), önde görselin kendisi
+    private val fgs = arrayOf(ImageView(context), ImageView(context))
+    private val bgs = arrayOf(ImageView(context), ImageView(context))
+    private val layers = arrayOf(FrameLayout(context), FrameLayout(context))
     private var front = 0
     private val title = TextView(context)
     private val credit = TextView(context)
@@ -54,10 +57,16 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
 
     init {
         setBackgroundColor(Color.BLACK)
-        layers.forEach {
-            it.scaleType = ImageView.ScaleType.CENTER_CROP
-            it.alpha = 0f
-            addView(it, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        for (i in 0..1) {
+            bgs[i].scaleType = ImageView.ScaleType.CENTER_CROP
+            bgs[i].setColorFilter(0x8C000000.toInt(), android.graphics.PorterDuff.Mode.SRC_ATOP)
+            if (android.os.Build.VERSION.SDK_INT >= 31)
+                bgs[i].setRenderEffect(android.graphics.RenderEffect.createBlurEffect(70f, 70f, android.graphics.Shader.TileMode.CLAMP))
+            fgs[i].scaleType = ImageView.ScaleType.CENTER_CROP
+            layers[i].addView(bgs[i], LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            layers[i].addView(fgs[i], LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            layers[i].alpha = 0f
+            addView(layers[i], LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         // Yazılar okunur olsun diye altta hafif karartma
         addView(View(context).apply {
@@ -159,13 +168,23 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     private fun next() {
         if (!running) return
         val p = pick()
-        val back = layers[1 - front]
+        val back = 1 - front
+        val url = Photos.sized(p, maxOf(resources.displayMetrics.widthPixels, display?.mode?.physicalWidth ?: 0))
         val req = ImageRequest.Builder(context)
-            .data(Photos.sized(p, maxOf(resources.displayMetrics.widthPixels, display?.mode?.physicalWidth ?: 0)))
+            .data(url)
             .target(
                 onSuccess = { d ->
                     failures = 0
-                    back.setImageDrawable(d)
+                    fgs[back].setImageDrawable(d)
+                    bgs[back].setImageDrawable(null)
+                    if (fits(p)) {
+                        if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            bgs[back].setImageDrawable(d.constantState?.newDrawable(resources)?.mutate() ?: d)
+                        } else {
+                            // Eski Android'de bulanıklık yok: aynı görselin çok küçük hâli büyütülünce bulanık görünür
+                            context.imageLoader.enqueue(ImageRequest.Builder(context).data(url).size(48).allowHardware(false).target(bgs[back]).build())
+                        }
+                    }
                     show(back, p)
                 },
                 onError = {
@@ -182,26 +201,32 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         context.imageLoader.enqueue(req)
     }
 
-    private fun show(back: ImageView, p: Photo) {
+    /** Ekrandan çok daha dik ya da kare görseller (afişler) kırpılmaz, bütün olarak gösterilir. */
+    private fun fits(p: Photo) = p.height > 0 && p.width.toFloat() / p.height < 1.45f
+
+    private fun show(i: Int, p: Photo) {
         val old = layers[front]
-        front = 1 - front
-        back.scaleX = 1f; back.scaleY = 1f; back.translationX = 0f
-        // Ekrandan çok daha dik ya da kare fotoğraflar kırpılmaz, bütün olarak gösterilir
-        back.scaleType = if (p.height > 0 && p.width.toFloat() / p.height < 1.45f) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        val frame = layers[i]
+        val img = fgs[i]
+        front = i
+        img.scaleX = 1f; img.scaleY = 1f; img.translationX = 0f
+        val fit = fits(p)
+        img.scaleType = if (fit) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         val dir = if (Random.nextBoolean()) 1 else -1
         AnimatorSet().apply {
             playTogether(
-                ObjectAnimator.ofFloat(back, View.ALPHA, 0f, 1f).setDuration(2_000),
+                ObjectAnimator.ofFloat(frame, View.ALPHA, 0f, 1f).setDuration(2_000),
                 ObjectAnimator.ofFloat(old, View.ALPHA, old.alpha, 0f).setDuration(2_000),
             )
             start()
         }
-        // Ken Burns: yavaş yakınlaşma ve hafif kayma
+        // Ken Burns: yavaş yakınlaşma ve hafif kayma (afişlerde çok hafif, kenarı kesilmesin)
+        val zoom = if (fit) 1.03f else 1.08f
         AnimatorSet().apply {
             playTogether(
-                ObjectAnimator.ofFloat(back, View.SCALE_X, 1f, 1.08f),
-                ObjectAnimator.ofFloat(back, View.SCALE_Y, 1f, 1.08f),
-                ObjectAnimator.ofFloat(back, View.TRANSLATION_X, 0f, dir * dp(24).toFloat()),
+                ObjectAnimator.ofFloat(img, View.SCALE_X, 1f, zoom),
+                ObjectAnimator.ofFloat(img, View.SCALE_Y, 1f, zoom),
+                ObjectAnimator.ofFloat(img, View.TRANSLATION_X, 0f, if (fit) 0f else dir * dp(24).toFloat()),
             )
             duration = SHOW_MS + 4_000
             interpolator = LinearInterpolator()

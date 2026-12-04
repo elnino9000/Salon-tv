@@ -28,18 +28,18 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - name: Dosyaları hazırla
         run: |
-          cp app/build/outputs/apk/release/app-release.apk TarihtenKareler.apk
+          cp app/build/outputs/apk/release/app-release.apk SinemadanKareler.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TarihtenKareler-apk
-          path: TarihtenKareler.apk
+          name: SinemadanKareler-apk
+          path: SinemadanKareler.apk
       - name: Sürüm sayfasına yükle
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
-          name: Tarihten kareler 0.1.${{ github.run_number }}
+          name: Sinemadan kareler 0.1.${{ github.run_number }}
           files: |
-            TarihtenKareler.apk
+            SinemadanKareler.apk
             kur.sh
           make_latest: true

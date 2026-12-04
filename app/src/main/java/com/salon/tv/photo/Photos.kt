@@ -7,11 +7,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-/** Ekran koruyucu fotoğrafı: Wikimedia Commons "Seçkin resimler / Tarihî" galerilerinden. */
+/** Ekran koruyucu fotoğrafı: Wikimedia Commons'taki eski film afişleri ve film kareleri. */
 data class Photo(val url: String, val width: Int, val height: Int, val title: String, val tr: String, val year: String, val author: String, val category: String, val license: String)
 
 /**
- * Tarihten binlerce fotoğrafın listesi. GitHub Actions her hafta tools/ekran_koruyucu.py ile
+ * Eski sinemadan binlerce afiş ve karenin listesi. GitHub Actions haftada iki kez tools/ekran_koruyucu.py ile
  * yeni, rastgele bir seçki hazırlar (veri/ekran-koruyucu.json); TV günde bir indirir, dosyada saklar.
  */
 object Photos {
@@ -21,7 +21,7 @@ object Photos {
     @Volatile private var cache: List<Photo>? = null
 
     suspend fun list(ctx: Context): List<Photo> = withContext(Dispatchers.IO) {
-        val f = File(ctx.filesDir, "tarih-fotograflari.json")
+        val f = File(ctx.filesDir, "sinema-kareleri.json")
         val stale = !f.exists() || System.currentTimeMillis() - f.lastModified() > DAY_MS
         if (stale) runCatching { Net.json(URL_JSON) }.onSuccess { o ->
             f.writeText(o.toString()); cache = parse(o)

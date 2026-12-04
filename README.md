@@ -1,20 +1,17 @@
-# Tarihten kareler
+# Sinemadan kareler
 
-Google TV ve Android TV için ekran koruyucu: dünya tarihinden binlerce fotoğraf, ekran çözünürlüğünde (4K TV'de 3840 px).
+Google TV ve Android TV için ekran koruyucu: eski sinemadan binlerce film afişi ve unutulmaz kare, ekran çözünürlüğünde (4K TV'de 3840 px).
 
 Uygulama satırında görünmez, reklam yok. Hobi projesi; olduğu gibi paylaşılır (MIT). Google ya da Wikimedia ile bağı yoktur.
 
-## Fotoğraflar
+## Görseller
 
-Wikimedia Commons'tan, `tools/ekran_koruyucu.py` ile her hafta yeniden seçilir (`veri/ekran-koruyucu.json`):
+Wikimedia Commons'tan, `tools/ekran_koruyucu.py` ile haftada iki kez (pazartesi ve perşembe) yeniden seçilir (`veri/ekran-koruyucu.json`). Commons yalnızca özgür ya da telif süresi dolmuş görselleri barındırır:
 
-- Topluluğun seçtiği **seçkin tarihî resimlerin** hepsi.
-- Büyük tarihî arşivlerden rastgele, yatay ve yüksek çözünürlüklü kareler:
-  - I. ve II. Dünya Savaşı, Gelibolu, Kurtuluş Savaşı, Atatürk, eski İstanbul (Abdullah Frères, Sébah & Joaillier)
-  - Prokudin-Gorski'nin 1905–1915 renkli fotoğrafları, Apollo, Titanik, Wright kardeşler
-  - Dorothea Lange, Lewis Hine, Mathew Brady, Ansel Adams, Frank Hurley ve diğerleri
+- **Film afişleri ve lobi kartları:** 1910–1977 arası Amerikan afişleri, Yeşilçam, İtalyan, Fransız, Alman, Polonya, Sovyet ve Japon afişleri
+- **Film kareleri:** sessiz film kareleri, tanıtım fotoğrafları, kamu malı fragmanlardan alınmış kareler (Casablanca, Rüzgâr Gibi Geçti, Oz Büyücüsü…), Chaplin, Buster Keaton, Harold Lloyd, Laurel ve Hardy, Metropolis, Nosferatu
 
-Haritalar, tablolar, belgeler ve ağır sahneler (ceset, katliam) alınmaz. Ekrandan çok daha dik ya da kare fotoğraflar kırpılmadan gösterilir. Her kare 40 saniye durur; son 40 kare tekrar etmez. Köşede saat ve hava durumu yazar.
+Çıplaklık ve ağır sahneler alınmaz. Dik afişler kırpılmadan, arkada kendi bulanık görüntüsüyle gösterilir. Her kare 40 saniye durur; bütün liste bitmeden hiçbiri tekrar etmez. Köşede saat ve hava durumu yazar.
 
 ## Kurulum (telefon, Termux)
 
@@ -35,7 +32,7 @@ Google TV, dışarıdan kurulan ekran koruyucuların menüden seçilmesine izin 
 ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-`main` dalına yapılan her push'ta GitHub Actions APK'yı derler ve **Releases** sayfasına `TarihtenKareler.apk` olarak koyar.
+`main` dalına yapılan her push'ta GitHub Actions APK'yı derler ve **Releases** sayfasına `SinemadanKareler.apk` olarak koyar.
 
 ## Lisans
 
