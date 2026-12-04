@@ -123,12 +123,17 @@ def film_images(m: dict, turkish: bool) -> list:
     base = {"t": orig, "tr": tr_title, "y": year, "a": "TMDB", "l": "TMDB", "d": director, "o": stars, "s": tagline}
     out = []
     # Sahneler: yazısız (dil yok), geniş
-    scenes = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None and b.get("width", 0) >= 1920]
+    # Önce yüksek çözünürlüklü (en az 2560 px, çoğu 4K) sahneler; filmde az varsa en az 1920 px olanlar
+    allsc = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None]
+    scenes = [b for b in allsc if b.get("width", 0) >= 2560]
+    if len(scenes) < 3:
+        scenes = [b for b in allsc if b.get("width", 0) >= 1920]
     top = best(scenes, 10)
     for b in random.sample(top, min(5, len(top))):
         out.append(dict(base, u=IMG + b["file_path"], w=b["width"], h=b["height"], g="sahne"))
     # Afişler: en fazla 2 (farklı dillerden); öncelik Türkçe > İngilizce > filmin kendi dili
-    posters = [p for p in imgs.get("posters", []) if p.get("height", 0) >= 1500]
+    posters = [p for p in imgs.get("posters", []) if p.get("height", 0) >= 2000] or \
+              [p for p in imgs.get("posters", []) if p.get("height", 0) >= 1500]
     n = 0
     for lang in dict.fromkeys(("tr", "en", d.get("original_language"))):
         pick = best([p for p in posters if p.get("iso_639_1") == lang], 3)
