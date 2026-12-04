@@ -12,7 +12,7 @@ Film havuzu (her çalışmada yeniden toplanır, böylece yeni klasikler de gire
 - Türk sineması: Yeşilçam ve Türk klasikleri (orijinal dili Türkçe olan en çok oy alanlar)
 
 Her çalışmada havuzdan rastgele bir seçki yapılır. Her film için:
-- en beğenilen 2 sahne (backdrop): üzerinde yazı olmayan, en az 1920 px geniş
+- en beğenilen 3 sahne (backdrop): üzerinde yazı olmayan, en az 1920 px geniş
 - en beğenilen 1 afiş: önce Türkçe afiş, yoksa İngilizce, yoksa filmin kendi dilinde; en az 1500 px yüksek
 
 Kullanım: TMDB_ANAHTAR=... python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
@@ -30,8 +30,8 @@ from datetime import datetime, timezone
 API = "https://api.themoviedb.org/3"
 IMG = "https://image.tmdb.org/t/p/original"
 KEY = os.environ.get("TMDB_ANAHTAR", "").strip()
-SECIM = 700          # her çalışmada seçilecek film sayısı
-TURK_EN_AZ = 120     # seçkide en az bu kadar Türk filmi (havuzda varsa)
+SECIM = 1100         # her çalışmada seçilecek film sayısı (yaklaşık 4.000 görsel)
+TURK_EN_AZ = 180     # seçkide en az bu kadar Türk filmi (havuzda varsa)
 
 
 def api(path: str, **params) -> dict:
@@ -73,9 +73,9 @@ def pool() -> tuple:
             if not m.get("adult"):
                 target[m["id"]] = m
 
-    add(pages("/movie/top_rated", 30), films)
+    add(pages("/movie/top_rated", 50), films)
     print(f"en yüksek puanlılar: {len(films)}", file=sys.stderr, flush=True)
-    add(pages("/discover/movie", 30, sort_by="vote_count.desc", include_adult="false"), films)
+    add(pages("/discover/movie", 50, sort_by="vote_count.desc", include_adult="false"), films)
     print(f"+ en bilinenler: {len(films)}", file=sys.stderr, flush=True)
     add(pages("/discover/movie", 15, sort_by="vote_average.desc", include_adult="false",
               **{"vote_count.gte": 1500, "primary_release_date.lte": "1999-12-31"}), films)
@@ -111,7 +111,7 @@ def film_images(m: dict, turkish: bool) -> list:
     out = []
     # Sahneler: yazısız (dil yok), geniş
     scenes = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None and b.get("width", 0) >= 1920]
-    for b in best(scenes, 2):
+    for b in best(scenes, 3):
         out.append(dict(base, u=IMG + b["file_path"], w=b["width"], h=b["height"], g="sahne"))
     # Afiş: Türkçe > İngilizce > filmin kendi dili
     posters = [p for p in imgs.get("posters", []) if p.get("height", 0) >= 1500]
