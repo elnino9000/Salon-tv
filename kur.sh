@@ -45,7 +45,13 @@ connect() {
   [ -z "$ip" ] && { say "IP adresi gerekli."; exit 1; }
   [[ "$ip" == *:* ]] || ip="$ip:5555"
   say "› $ip adresine bağlanılıyor. TV'de \"hata ayıklamaya izin ver\" sorusu çıkarsa \"Her zaman izin ver\"i seç."
-  "$ADB" connect "$ip" >/dev/null 2>&1
+  if ! timeout 15 "$ADB" connect "$ip" >/dev/null 2>&1; then
+    say ""
+    warn "TV'ye 15 saniyede ulaşılamadı."
+    say "  Telefon TV ile AYNI Wi‑Fi'ye bağlı olmalı (mobil veri / 5G ile bağlanmaz)."
+    say "  Telefonda Wi‑Fi'yi aç, TV'nin ağına bağlan ve komutu yeniden çalıştır."
+    exit 1
+  fi
   for _ in $(seq 1 20); do
     [ "$("$ADB" -s "$ip" get-state 2>/dev/null)" = device ] && { SERIAL="$ip"; ok "Bağlandı: $ip"; return; }
     sleep 1
