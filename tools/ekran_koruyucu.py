@@ -83,8 +83,8 @@ def norm(t: str) -> str:
 def find(title: str, year: int) -> dict:
     """Listedeki adı ve yılı TMDB'de bulur. Adı tutmayan (yalnızca benzeyen) sonuçlar alınmaz."""
     q = norm(title)
-    for params in ({"year": year}, {}):
-        res = api("/search/movie", query=title, include_adult="false", language="tr-TR", **params).get("results", [])
+    for params in ({"year": year, "language": "tr-TR"}, {"year": year, "language": "en-US"}, {"language": "tr-TR"}, {"language": "en-US"}):
+        res = api("/search/movie", query=title, include_adult="false", **params).get("results", [])
         ok = []
         for r in res:
             y = r.get("release_date", "")[:4]
