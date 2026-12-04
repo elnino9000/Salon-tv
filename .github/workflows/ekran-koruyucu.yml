@@ -1,4 +1,4 @@
-name: Ekran koruyucu: sinema
+name: "Ekran koruyucu - sinema"
 on:
   schedule:
     # Haftada iki yeni seçki (pazartesi ve perşembe gecesi)
