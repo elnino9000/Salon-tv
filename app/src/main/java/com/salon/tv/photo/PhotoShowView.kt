@@ -45,6 +45,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
     private var front = 0
     private val title = TextView(context)
     private val credit = TextView(context)
+    private val note = TextView(context)
     private val time = TextView(context)
     private val weather = TextView(context)
     private val store = Store(context)
@@ -71,7 +72,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         // Yazılar okunur olsun diye altta hafif karartma
         addView(View(context).apply {
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0x99000000.toInt(), 0x00000000))
-        }, LayoutParams(MATCH_PARENT, dp(200), Gravity.BOTTOM))
+        }, LayoutParams(MATCH_PARENT, dp(300), Gravity.BOTTOM))
 
         val font = runCatching { ResourcesCompat.getFont(context, R.font.manrope) }.getOrNull() ?: Typeface.DEFAULT
         fun style(t: TextView, size: Float, alpha: Float) {
@@ -79,11 +80,12 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             t.setShadowLayer(12f, 0f, 2f, 0x99000000.toInt()); t.maxLines = 1
             t.ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        style(title, 17f, 0.95f); style(credit, 13f, 0.75f); title.maxLines = 2; style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
+        style(title, 24f, 1f); style(credit, 14f, 0.85f); style(note, 15f, 0.85f); title.maxLines = 2; note.maxLines = 2
+        title.setTypeface(font, Typeface.BOLD); note.setTypeface(font, Typeface.ITALIC); style(time, 40f, 0.95f); style(weather, 15f, 0.85f)
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(title); addView(credit)
-        }, LayoutParams(dp(640), WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(40), 0, 0, dp(30)) })
+            addView(title); addView(note); addView(credit)
+        }, LayoutParams(dp(820), WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(40), 0, 0, dp(30)) })
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM
@@ -112,7 +114,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
         scope.launch {
             photos = Photos.list(context)
             if (photos.isEmpty()) {
-                title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE
+                title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE; note.visibility = GONE
                 credit.text = "İnternet bağlantısını kontrol et"
                 credit.visibility = VISIBLE
             } else next()
@@ -190,7 +192,7 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
                 onError = {
                     // Ekran siyah kalmasın: art arda yüklenemezse nedenini yaz, denemeye devam et
                     if (++failures >= 4) {
-                        title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE
+                        title.text = "Fotoğraflar yüklenemedi"; title.visibility = VISIBLE; note.visibility = GONE
                         credit.text = "İnternet bağlantısını kontrol et · yeniden deneniyor"
                         credit.visibility = VISIBLE
                     }
@@ -232,10 +234,12 @@ class PhotoShowView(context: Context) : FrameLayout(context) {
             interpolator = LinearInterpolator()
             start()
         }
-        // Türkçe kısa açıklama; altında yalnızca yıl ve fotoğrafçı/kurum ("1964 · NASA")
-        title.text = p.tr
-        title.visibility = if (p.tr.isBlank()) GONE else VISIBLE
-        credit.text = listOf(p.year, shortAuthor(p.author)).filter { it.isNotBlank() }.joinToString("  ·  ")
+        // Bilgi notu: filmin Türkçe adı (farklıysa özgün adı), sloganı; altında yıl, yönetmen, oyuncular ve kaynak
+        title.text = if (p.title.isNotBlank() && !p.title.equals(p.tr, ignoreCase = true) && p.tr.isNotBlank()) "${p.tr}  ·  ${p.title}" else p.tr.ifBlank { p.title }
+        title.visibility = if (title.text.isBlank()) GONE else VISIBLE
+        note.text = if (p.tagline.isBlank()) "" else "“${p.tagline}”"
+        note.visibility = if (p.tagline.isBlank()) GONE else VISIBLE
+        credit.text = listOf(p.year, p.director, p.stars, shortAuthor(p.author)).filter { it.isNotBlank() }.joinToString("  ·  ")
         credit.visibility = if (credit.text.isBlank()) GONE else VISIBLE
         handler.postDelayed(::next, SHOW_MS)
     }

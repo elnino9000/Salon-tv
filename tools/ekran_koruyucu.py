@@ -8,7 +8,8 @@ Kaynak: TMDB (The Movie Database) API. Görseller ve bilgiler TMDB'den olduğu g
 ekranda her görselin altında "TMDB" yazar. Her film için:
 - sahneler: üzerinde yazı olmayan, en az 1920 px geniş karelerden TMDB'de en beğenilen 10 tanesi arasından 5'i
   (her seçkide başka 5'i; en beğenilenler en iyi bilinen sahnelerdir)
-- afiş: önce Türkçe, yoksa İngilizce, yoksa filmin kendi dilinde; en beğenilen 3 afişten biri, en az 1500 px yüksek
+- afiş: en fazla 2 (önce Türkçe, sonra İngilizce ya da filmin kendi dilinde); en az 1500 px yüksek
+- bilgi notu: Türkçe ad, yıl, yönetmen, iki başrol oyuncusu ve filmin sloganı
 
 Kullanım: TMDB_ANAHTAR=... python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
 """
@@ -89,7 +90,7 @@ def best(images: list, n: int) -> list:
 
 
 def film_images(m: dict, turkish: bool) -> list:
-    d = api(f"/movie/{m['id']}", language="tr-TR", append_to_response="images",
+    d = api(f"/movie/{m['id']}", language="tr-TR", append_to_response="images,credits",
             include_image_language=f"tr,en,{m.get('original_language', 'en')},null")
     if not d:
         return []
@@ -97,21 +98,28 @@ def film_images(m: dict, turkish: bool) -> list:
     tr_title = d.get("title") or m.get("title") or ""
     orig = d.get("original_title") or ""
     year = (d.get("release_date") or "")[:4]
-    base = {"t": orig, "tr": tr_title, "y": year, "a": "TMDB", "l": "TMDB"}
+    director = ", ".join(c["name"] for c in d.get("credits", {}).get("crew", []) if c.get("job") == "Director")[:60]
+    stars = ", ".join(c["name"] for c in d.get("credits", {}).get("cast", [])[:2])
+    # Bilgi notu: TMDB'deki Türkçe slogan (yoksa İngilizcesi). Kareye özel açıklama TMDB'de yok; uydurulmaz.
+    tagline = (d.get("tagline") or "").strip()
+    if not tagline:
+        tagline = (api(f"/movie/{m['id']}", language="en-US").get("tagline") or "").strip()
+    base = {"t": orig, "tr": tr_title, "y": year, "a": "TMDB", "l": "TMDB", "d": director, "o": stars, "s": tagline[:140]}
     out = []
     # Sahneler: yazısız (dil yok), geniş
     scenes = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None and b.get("width", 0) >= 1920]
     top = best(scenes, 10)
     for b in random.sample(top, min(5, len(top))):
         out.append(dict(base, u=IMG + b["file_path"], w=b["width"], h=b["height"], g="sahne"))
-    # Afiş: Türkçe > İngilizce > filmin kendi dili
+    # Afişler: en fazla 2 (farklı dillerden); öncelik Türkçe > İngilizce > filmin kendi dili
     posters = [p for p in imgs.get("posters", []) if p.get("height", 0) >= 1500]
-    for lang in ("tr", "en", d.get("original_language")):
+    n = 0
+    for lang in dict.fromkeys(("tr", "en", d.get("original_language"))):
         pick = best([p for p in posters if p.get("iso_639_1") == lang], 3)
-        if pick:
+        if pick and n < 2:
             p = random.choice(pick)
             out.append(dict(base, u=IMG + p["file_path"], w=p["width"], h=p["height"], g="turk-afis" if turkish else "afis"))
-            break
+            n += 1
     return out
 
 
