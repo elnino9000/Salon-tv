@@ -30,8 +30,8 @@ from datetime import datetime, timezone
 API = "https://api.themoviedb.org/3"
 IMG = "https://image.tmdb.org/t/p/original"
 KEY = os.environ.get("TMDB_ANAHTAR", "").strip()
-SECIM = 1100         # her çalışmada seçilecek film sayısı (yaklaşık 4.000 görsel)
-TURK_EN_AZ = 180     # seçkide en az bu kadar Türk filmi (havuzda varsa)
+SECIM = 830          # her çalışmada seçilecek film sayısı (yaklaşık 3.000 görsel)
+TURK_EN_AZ = 140     # seçkide en az bu kadar Türk filmi (havuzda varsa)
 
 
 def api(path: str, **params) -> dict:

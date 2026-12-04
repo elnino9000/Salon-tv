@@ -13,7 +13,7 @@ Görseller ve film bilgileri **TMDB**'den (The Movie Database) gelir. *This prod
 `tools/ekran_koruyucu.py` haftada iki kez (pazartesi ve perşembe) yeni bir seçki yapar (`veri/ekran-koruyucu.json`):
 
 - **Film havuzu:** TMDB'nin en yüksek puanlı filmleri, en bilinen filmler, 2000 öncesi klasikler, "kült film" etiketli filmler, Yeşilçam ve Türk klasikleri
-- **Her seçki:** havuzdan rastgele yaklaşık 1.100 film (4.000 civarı görsel); her filmden en beğenilen 3 sahne (yazısız, en az 1920 px) ve 1 afiş (önce Türkçe afiş)
+- **Her seçki:** havuzdan rastgele yaklaşık 830 film (3.000 civarı görsel); her filmden en beğenilen 3 sahne (yazısız, en az 1920 px) ve 1 afiş (önce Türkçe afiş)
 - Ekranda filmin Türkçe adı, yılı ve "TMDB" yazar
 
 Dik afişler kırpılmadan, arkada kendi bulanık görüntüsüyle gösterilir. Her kare 40 saniye durur; bütün liste bitmeden hiçbiri tekrar etmez. Köşede saat ve hava durumu yazar.
