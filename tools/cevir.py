@@ -105,7 +105,7 @@ def main() -> None:
     src, cache_path = sys.argv[1], sys.argv[2]
     data = json.load(open(src, encoding="utf-8"))
     cache = json.load(open(cache_path, encoding="utf-8")) if os.path.exists(cache_path) else {}
-    photos = data["categories"]["tarih"]["photos"]
+    photos = [p for c in data["categories"].values() for p in c["photos"]]
     for p in photos:
         p["c"] = clean(p.get("t", ""))
     todo = list(dict.fromkeys(p["c"] for p in photos if p["c"] and p["c"] not in cache))
