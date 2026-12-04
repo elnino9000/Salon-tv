@@ -12,19 +12,19 @@ concurrency:
 jobs:
   guncelle:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Wikimedia Commons'tan film afişleri ve kareleri seç
+      - name: TMDB'den kült film afişleri ve sahneleri seç
+        env:
+          TMDB_ANAHTAR: ${{ secrets.TMDB_ANAHTAR }}
         run: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
-      - name: Türkçe açıklamalar
-        run: python3 tools/cevir.py veri/ekran-koruyucu.json veri/ceviri.json
       - name: Kaydet
         run: |
           git config user.name "salon-tv"
           git config user.email "salon-tv@users.noreply.github.com"
-          git add veri/ekran-koruyucu.json veri/ceviri.json
+          git add veri/ekran-koruyucu.json
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
-          git commit -m "Ekran koruyucu: yeni haftalık seçki"
+          git commit -m "Ekran koruyucu: yeni film seçkisi"
           git pull -q --rebase origin main
           git push

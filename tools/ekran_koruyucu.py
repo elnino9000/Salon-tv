@@ -1,220 +1,154 @@
 #!/usr/bin/env python3
-"""Ekran koruyucu: eski sinemadan unutulmaz kareler ve film afişleri → ekran-koruyucu.json
+"""Ekran koruyucu: kült ve unutulmaz filmlerin afişleri ve sahneleri → ekran-koruyucu.json
 
-Kaynak: Wikimedia Commons. Commons yalnızca özgür ya da telif süresi dolmuş (kamu malı) görselleri barındırır:
-1910–1970'lerin film afişleri, lobi kartları, tanıtım fotoğrafları, sessiz film kareleri ve kamu malı fragmanlardan
-alınmış kareler. Her kaynaktan rastgele, ekrana yetecek çözünürlükte görseller seçilir. GitHub Actions bunu
-haftada iki kez çalıştırır; seçki her seferinde değişir.
-Wikimedia API kurallarına uyulur: sıralı istekler, açıklayıcı User-Agent, 429/maxlag durumunda bekleme.
+Kaynak: TMDB (The Movie Database) API. Görseller ve bilgiler TMDB'den olduğu gibi alınır;
+ekranda her görselin altında "TMDB" yazar.
 
-Kullanım: python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
+Film havuzu (her çalışmada yeniden toplanır, böylece yeni klasikler de girer):
+- TMDB'de en yüksek puanlı filmler
+- En çok oy alan (en bilinen) filmler
+- "cult film" anahtar kelimeli filmler
+- 2000 öncesinin en sevilen filmleri
+- Türk sineması: Yeşilçam ve Türk klasikleri (orijinal dili Türkçe olan en çok oy alanlar)
+
+Her çalışmada havuzdan rastgele bir seçki yapılır. Her film için:
+- en beğenilen 2 sahne (backdrop): üzerinde yazı olmayan, en az 1920 px geniş
+- en beğenilen 1 afiş: önce Türkçe afiş, yoksa İngilizce, yoksa filmin kendi dilinde; en az 1500 px yüksek
+
+Kullanım: TMDB_ANAHTAR=... python3 tools/ekran_koruyucu.py veri/ekran-koruyucu.json
 """
-import html
 import json
+import os
 import random
-import re
-import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 
-API = "https://commons.wikimedia.org/w/api.php"
-UA = "SalonTV/1.1 (open-source Android TV app; weekly screensaver list)"
-
-# (kategori, derinlik, en fazla alt kategori, en fazla görsel, tür)
-# tür "afis": dik ya da yatay, kırpılmadan gösterilir. tür "kare": yalnızca yatay film kareleri.
-# Commons'ta olmayan bir kategori adı sorun çıkarmaz, boş döner.
-POSTERS = [
-    ("Film posters", 3, 400, 1500, "afis"),
-    ("Film posters of the United States", 2, 200, 800, "afis"),
-    ("Lobby cards", 2, 120, 500, "afis"),
-    ("Featured pictures of film posters", 1, 10, 200, "afis"),
-    ("Film posters of Turkey", 2, 60, 300, "afis"),
-    ("Film posters of Italy", 2, 60, 200, "afis"),
-    ("Film posters of France", 2, 60, 200, "afis"),
-    ("Film posters of Germany", 2, 60, 200, "afis"),
-    ("Film posters of Poland", 2, 60, 150, "afis"),
-    ("Film posters of the Soviet Union", 2, 60, 150, "afis"),
-    ("Film posters of Japan", 2, 60, 150, "afis"),
-    ("Yeşilçam", 2, 60, 200, "afis"),
-] + [(f"{y} film posters of the United States", 1, 20, 40, "afis") for y in range(1910, 1978)] \
-  + [(f"{y} film posters", 1, 20, 25, "afis") for y in range(1910, 1978)]
-
-STILLS = [
-    ("Film stills", 2, 200, 1200, "kare"),
-    ("Silent film stills", 2, 40, 300, "kare"),
-    ("Film trailer screenshots", 2, 800, 1800, "kare"),
-    ("Warner Bros. publicity photos", 1, 20, 150, "kare"),
-    ("Publicity photographs", 2, 80, 300, "kare"),
-    ("Film scenes", 2, 80, 300, "kare"),
-    ("Silent films", 2, 300, 800, "kare"),
-    ("Charlie Chaplin", 2, 60, 200, "kare"),
-    ("Buster Keaton", 2, 40, 150, "kare"),
-    ("Harold Lloyd", 2, 30, 100, "kare"),
-    ("Laurel and Hardy", 2, 30, 100, "kare"),
-    ("Metropolis (1927 film)", 1, 20, 60, "kare"),
-    ("Nosferatu (1922 film)", 1, 20, 60, "kare"),
-    ("A Trip to the Moon", 1, 20, 40, "kare"),
-    ("The Cabinet of Dr. Caligari", 1, 20, 40, "kare"),
-    ("The General (1926 film)", 1, 20, 40, "kare"),
-    ("Casablanca (film)", 2, 20, 60, "kare"),
-    ("Gone with the Wind (film)", 2, 20, 60, "kare"),
-    ("The Wizard of Oz (1939 film)", 2, 20, 60, "kare"),
-    ("Night of the Living Dead (1968 film)", 1, 10, 30, "kare"),
-    ("Charade (screenshots)", 1, 10, 40, "kare"),
-    ("Hollywood in the 1920s", 1, 20, 60, "kare"),
-    ("Hollywood in the 1930s", 1, 20, 60, "kare"),
-    ("Hollywood in the 1940s", 1, 20, 60, "kare"),
-]
-
-# Aile ekranı: vahşet, kan ve çıplaklık içerenler alınmaz
-GRAPHIC = re.compile(r"corpse|dead bod|execution|massacre|atrocit|lynch|gore\b|nud(e|ity)|naked|topless|erotic|sexploitation|exploitation film|nazi propaganda|swastika", re.I)
-# Bu alt kategoriler film görseli değil: logolar, belgeler, binalar, mezarlar, heykeller…
-SKIP = re.compile(r"logo|signature|autograph|\bgrave|tomb|statue|sculpture|\bstar on|walk of fame|document|letter|\bmaps?\b|building|theat(er|re)s? in|cinemas? in|stamp|coin|banknote|caricature|cartoon|comic|text|audio|video|sound", re.I)
-SKIP_FILE = re.compile(r"\blogo\b|signature|autograph|\.svg$|\.tiff?$|\.gif$|\.pdf$|\.djvu$|\.webm$|\.ogv$|\.ogg$|\.mp3$|\.wav$|\.flac$", re.I)
-# Film karelerinde (tür "kare") çizim/tablo istemiyoruz; afişler zaten çizimdir, onlara uygulanmaz
-NOT_PHOTO = re.compile(r"painting|drawing|engraving|etching|woodcut|maps? of|cartograph|manuscript|watercolou?r|sculpture|caricature", re.I)
-PAUSE = 0.3
+API = "https://api.themoviedb.org/3"
+IMG = "https://image.tmdb.org/t/p/original"
+KEY = os.environ.get("TMDB_ANAHTAR", "").strip()
+SECIM = 700          # her çalışmada seçilecek film sayısı
+TURK_EN_AZ = 120     # seçkide en az bu kadar Türk filmi (havuzda varsa)
 
 
-def api(params: dict) -> dict:
-    url = API + "?" + urllib.parse.urlencode(dict(params, format="json", formatversion=2, maxlag=5))
-    for attempt in range(6):
-        r = subprocess.run(["curl", "-sS", "--max-time", "90", "-A", UA, "-w", "\n%{http_code}", url], capture_output=True, text=True)
-        body, _, code = r.stdout.rpartition("\n")
-        if code == "200":
-            try:
-                d = json.loads(body)
-                if d.get("error", {}).get("code") != "maxlag":
-                    return d
-            except json.JSONDecodeError:
-                pass
-        wait = 30 * (attempt + 1) if code == "429" else 5 * (attempt + 1)
-        print(f"  bekleniyor ({code}), {wait} sn", file=sys.stderr)
+def api(path: str, **params) -> dict:
+    params = dict(params, api_key=KEY)
+    url = f"{API}{path}?{urllib.parse.urlencode(params)}"
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "SalonTV/2.0 (personal Android TV screensaver)"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                sys.exit("TMDB anahtarı geçersiz (401). GitHub'daki TMDB_ANAHTAR sırrını kontrol et.")
+            if e.code == 404:
+                return {}
+            wait = 10 if e.code == 429 else 3 * (attempt + 1)
+        except Exception:
+            wait = 3 * (attempt + 1)
         time.sleep(wait)
     return {}
 
 
-def text(meta: dict, key: str) -> str:
-    v = meta.get(key, {}).get("value", "")
-    v = re.sub(r"<[^>]+>", " ", str(v))
-    return re.sub(r"\s+", " ", html.unescape(v)).strip()
-
-
-def title_from_file(t: str) -> str:
-    t = re.sub(r"^File:", "", t)
-    t = re.sub(r"\.(jpe?g|png|tiff?|webp)$", "", t, flags=re.I)
-    return re.sub(r"[_]+", " ", t).strip()
-
-
-def film_title(t: str) -> str:
-    """'Casablanca, trailer screenshot (12)' → 'Casablanca'; afiş/fragman/lobi kartı gibi ekler atılır."""
-    t = re.sub(r"\s*\((LOC|NARA|cropped|restored|retouched|[0-9a-z-]{8,})[^)]*\)", "", t, flags=re.I)
-    t = re.sub(r"\b(theatrical )?(release )?(one[- ]sheet |half[- ]sheet |insert |window card |re-?release )*"
-               r"(film |movie |theatrical )?(poster|lobby card|trailer screenshot|trailer|screenshot|screen ?cap(ture)?|"
-               r"publicity (photo(graph)?|still)|promotional (photo(graph)?|still)|film still|still)s?\b", "", t, flags=re.I)
-    t = re.sub(r"\s*\(\s*\d*\s*\)\s*$", "", t)
-    t = re.sub(r"^\s*(for|of|from)\s+", "", t, flags=re.I)
-    t = re.sub(r"\s{2,}", " ", t).strip(" -–,.;:")
-    return t
-
-
-def year(meta: dict) -> str:
-    m = re.search(r"\b(18[89]\d|19\d\d|20[0-2]\d)\b", text(meta, "DateTimeOriginal") or text(meta, "DateTime"))
-    return m.group(1) if m else ""
-
-
-def members(cat: str, typ: str) -> list:
-    out, cont = [], {}
-    while True:
-        d = api(dict(action="query", list="categorymembers", cmtitle="Category:" + cat, cmtype=typ, cmlimit=500, **cont))
-        out += [m["title"] for m in d.get("query", {}).get("categorymembers", [])]
-        time.sleep(PAUSE)
-        if "continue" not in d:
-            return out
-        cont = d["continue"]
-
-
-def category_files(root: str, depth: int, max_cats: int) -> list:
-    files, seen, queue = [], set(), [(root, 0)]
-    while queue and len(seen) < max_cats:
-        cat, d = queue.pop(0)
-        if cat in seen or (d > 0 and SKIP.search(cat)) or GRAPHIC.search(cat):
-            continue
-        seen.add(cat)
-        files += members(cat, "file")
-        if d < depth:
-            subs = [c.split(":", 1)[1] for c in members(cat, "subcat")]
-            random.shuffle(subs)  # her hafta başka alt kategoriler
-            queue += [(c, d + 1) for c in subs]
-    return files
-
-
-def describe(titles: list, kind: str, cap: int, group: str) -> list:
-    found = []
-    for i in range(0, len(titles), 50):
-        if len(found) >= cap:
+def pages(path: str, n: int, **params) -> list:
+    out = []
+    for p in range(1, n + 1):
+        d = api(path, page=p, **params)
+        out += d.get("results", [])
+        if p >= d.get("total_pages", 0):
             break
-        d = api(dict(action="query", titles="|".join(titles[i:i + 50]), prop="imageinfo", iiprop="url|size|extmetadata",
-                     iiextmetadatafilter="ObjectName|Artist|LicenseShortName|DateTimeOriginal|DateTime|Categories"))
-        for p in d.get("query", {}).get("pages", []):
-            ii = (p.get("imageinfo") or [{}])[0]
-            w, h = ii.get("width", 0), ii.get("height", 1)
-            if "url" not in ii:
-                continue
-            if kind == "afis":
-                # Afiş ve lobi kartı: TV yüksekliğini dolduracak kadar büyük olsun
-                if h < 1100 or not 0.45 <= w / h <= 1.8 or (w > h and w < 1400):
-                    continue
-            else:
-                # Film karesi: yatay ve en az 1200 px geniş
-                if w < 1200 or w / h < 1.2:
-                    continue
-            m = ii.get("extmetadata", {})
-            cats = text(m, "Categories")
-            if GRAPHIC.search(cats + " " + p["title"]) or (kind == "kare" and NOT_PHOTO.search(cats)):
-                continue
-            t = film_title(text(m, "ObjectName") or title_from_file(p["title"])) or title_from_file(p["title"])
-            found.append({
-                "u": ii["url"].split("?")[0],  # Wikimedia'nın eklediği takip parametreleri olmadan
-                "w": w,
-                "h": h,
-                "t": t[:120],
-                "y": year(m),
-                "g": group,
-                "a": text(m, "Artist")[:80],
-                "l": text(m, "LicenseShortName")[:30],
-            })
-        time.sleep(PAUSE)
-    return found
+        time.sleep(0.05)
+    return out
+
+
+def pool() -> tuple:
+    films, turk = {}, {}
+
+    def add(lst, target):
+        for m in lst:
+            if not m.get("adult"):
+                target[m["id"]] = m
+
+    add(pages("/movie/top_rated", 30), films)
+    print(f"en yüksek puanlılar: {len(films)}", file=sys.stderr, flush=True)
+    add(pages("/discover/movie", 30, sort_by="vote_count.desc", include_adult="false"), films)
+    print(f"+ en bilinenler: {len(films)}", file=sys.stderr, flush=True)
+    add(pages("/discover/movie", 15, sort_by="vote_average.desc", include_adult="false",
+              **{"vote_count.gte": 1500, "primary_release_date.lte": "1999-12-31"}), films)
+    print(f"+ 2000 öncesi klasikler: {len(films)}", file=sys.stderr, flush=True)
+    kws = [k["id"] for k in api("/search/keyword", query="cult film").get("results", [])
+           if k.get("name", "").lower() in ("cult film", "cult classic", "cult movie")]
+    if kws:
+        add(pages("/discover/movie", 15, sort_by="vote_count.desc", include_adult="false",
+                  with_keywords="|".join(map(str, kws))), films)
+    print(f"+ kült filmler: {len(films)}", file=sys.stderr, flush=True)
+    add(pages("/discover/movie", 15, sort_by="vote_count.desc", include_adult="false",
+              with_original_language="tr", **{"vote_count.gte": 30}), turk)
+    print(f"Türk filmleri: {len(turk)}", file=sys.stderr, flush=True)
+    for k in turk:
+        films.pop(k, None)
+    return list(films.values()), list(turk.values())
+
+
+def best(images: list, n: int) -> list:
+    return sorted(images, key=lambda i: (i.get("vote_average", 0), i.get("vote_count", 0), i.get("width", 0)), reverse=True)[:n]
+
+
+def film_images(m: dict, turkish: bool) -> list:
+    d = api(f"/movie/{m['id']}", language="tr-TR", append_to_response="images",
+            include_image_language=f"tr,en,{m.get('original_language', 'en')},null")
+    if not d:
+        return []
+    imgs = d.get("images", {})
+    tr_title = d.get("title") or m.get("title") or ""
+    orig = d.get("original_title") or ""
+    year = (d.get("release_date") or "")[:4]
+    base = {"t": orig, "tr": tr_title, "y": year, "a": "TMDB", "l": "TMDB"}
+    out = []
+    # Sahneler: yazısız (dil yok), geniş
+    scenes = [b for b in imgs.get("backdrops", []) if b.get("iso_639_1") is None and b.get("width", 0) >= 1920]
+    for b in best(scenes, 2):
+        out.append(dict(base, u=IMG + b["file_path"], w=b["width"], h=b["height"], g="sahne"))
+    # Afiş: Türkçe > İngilizce > filmin kendi dili
+    posters = [p for p in imgs.get("posters", []) if p.get("height", 0) >= 1500]
+    for lang in ("tr", "en", d.get("original_language")):
+        pick = best([p for p in posters if p.get("iso_639_1") == lang], 1)
+        if pick:
+            p = pick[0]
+            out.append(dict(base, u=IMG + p["file_path"], w=p["width"], h=p["height"], g="turk-afis" if turkish else "afis"))
+            break
+    return out
 
 
 def main() -> None:
-    seen = set()
+    if not KEY:
+        sys.exit("TMDB_ANAHTAR yok. GitHub > Settings > Secrets and variables > Actions'a ekle.")
+    films, turk = pool()
+    random.shuffle(films)
+    random.shuffle(turk)
+    nt = min(len(turk), max(TURK_EN_AZ, SECIM // 6))
+    chosen = [(m, True) for m in turk[:nt]] + [(m, False) for m in films[: SECIM - nt]]
+    print(f"Bu seçki: {len(chosen)} film ({nt} Türk)", file=sys.stderr, flush=True)
 
-    def fresh(titles: list) -> list:
-        out = [t for t in dict.fromkeys(titles) if t not in seen and not SKIP_FILE.search(t)]
-        seen.update(out)
-        return out
+    items = []
+    for i, (m, t) in enumerate(chosen, 1):
+        items += film_images(m, t)
+        if i % 100 == 0:
+            print(f"  {i}/{len(chosen)} film, {len(items)} görsel", file=sys.stderr, flush=True)
+        time.sleep(0.05)
 
-    photos = []
-    for cat, depth, max_cats, cap, kind in POSTERS + STILLS:
-        cand = fresh(category_files(cat, depth, max_cats))
-        random.shuffle(cand)
-        got = describe(cand[: cap * 4], kind, cap, cat)
-        photos += got
-        if cand:
-            print(f"{cat}: {len(cand)} aday → {len(got)}", file=sys.stderr, flush=True)
-
-    uniq = list({p["u"]: p for p in photos}.values())
+    uniq = list({p["u"]: p for p in items}.values())
     random.shuffle(uniq)
-    afis = sum(1 for p in uniq if p["w"] / p["h"] < 1.2)
-    print(f"Toplam: {len(uniq)} (afiş/dik: {afis}, yatay kare: {len(uniq) - afis})", file=sys.stderr)
+    sahne = sum(1 for p in uniq if p["g"] == "sahne")
+    print(f"Toplam: {len(uniq)} görsel (sahne: {sahne}, afiş: {len(uniq) - sahne})", file=sys.stderr)
     if len(uniq) < 100:
-        sys.exit(f"Çok az görsel ({len(uniq)}); Wikimedia erişilemiyor olabilir.")
+        sys.exit(f"Çok az görsel ({len(uniq)}); TMDB'ye erişilemiyor olabilir.")
     out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "source": "Wikimedia Commons",
+           "source": "TMDB",
            "categories": {"sinema": {"label": "Sinemadan kareler", "photos": uniq}}}
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

@@ -1,17 +1,24 @@
 # Sinemadan kareler
 
-Google TV ve Android TV için ekran koruyucu: eski sinemadan binlerce film afişi ve unutulmaz kare, ekran çözünürlüğünde (4K TV'de 3840 px).
+Google TV ve Android TV için ekran koruyucu: kült ve unutulmaz filmlerin afişleri ve sahneleri, yüksek çözünürlükte (4K'ya kadar).
 
-Uygulama satırında görünmez, reklam yok. Hobi projesi; olduğu gibi paylaşılır (MIT). Google ya da Wikimedia ile bağı yoktur.
+Uygulama satırında görünmez, reklam yok. Kişisel hobi projesi; olduğu gibi paylaşılır (MIT). Google ya da TMDB ile bağı yoktur.
+
+![TMDB](https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg)
 
 ## Görseller
 
-Wikimedia Commons'tan, `tools/ekran_koruyucu.py` ile haftada iki kez (pazartesi ve perşembe) yeniden seçilir (`veri/ekran-koruyucu.json`). Commons yalnızca özgür ya da telif süresi dolmuş görselleri barındırır:
+Görseller ve film bilgileri **TMDB**'den (The Movie Database) gelir. *This product uses the TMDB API but is not endorsed or certified by TMDB.*
 
-- **Film afişleri ve lobi kartları:** 1910–1977 arası Amerikan afişleri, Yeşilçam, İtalyan, Fransız, Alman, Polonya, Sovyet ve Japon afişleri
-- **Film kareleri:** sessiz film kareleri, tanıtım fotoğrafları, kamu malı fragmanlardan alınmış kareler (Casablanca, Rüzgâr Gibi Geçti, Oz Büyücüsü…), Chaplin, Buster Keaton, Harold Lloyd, Laurel ve Hardy, Metropolis, Nosferatu
+`tools/ekran_koruyucu.py` haftada iki kez (pazartesi ve perşembe) yeni bir seçki yapar (`veri/ekran-koruyucu.json`):
 
-Çıplaklık ve ağır sahneler alınmaz. Dik afişler kırpılmadan, arkada kendi bulanık görüntüsüyle gösterilir. Her kare 40 saniye durur; bütün liste bitmeden hiçbiri tekrar etmez. Köşede saat ve hava durumu yazar.
+- **Film havuzu:** TMDB'nin en yüksek puanlı filmleri, en bilinen filmler, 2000 öncesi klasikler, "kült film" etiketli filmler, Yeşilçam ve Türk klasikleri
+- **Her seçki:** havuzdan rastgele yaklaşık 700 film; her filmden en beğenilen 2 sahne (yazısız, en az 1920 px) ve 1 afiş (önce Türkçe afiş)
+- Ekranda filmin Türkçe adı, yılı ve "TMDB" yazar
+
+Dik afişler kırpılmadan, arkada kendi bulanık görüntüsüyle gösterilir. Her kare 40 saniye durur; bütün liste bitmeden hiçbiri tekrar etmez. Köşede saat ve hava durumu yazar.
+
+Kendi kopyan için TMDB'den ücretsiz API anahtarı alıp depoya `TMDB_ANAHTAR` adlı Actions sırrı olarak ekle.
 
 ## Kurulum (telefon, Termux)
 

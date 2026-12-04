@@ -7,11 +7,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-/** Ekran koruyucu fotoğrafı: Wikimedia Commons'taki eski film afişleri ve film kareleri. */
+/** Ekran koruyucu görseli: TMDB'den film afişi ya da film sahnesi. */
 data class Photo(val url: String, val width: Int, val height: Int, val title: String, val tr: String, val year: String, val author: String, val category: String, val license: String)
 
 /**
- * Eski sinemadan binlerce afiş ve karenin listesi. GitHub Actions haftada iki kez tools/ekran_koruyucu.py ile
+ * Kült filmlerden binlerce afiş ve sahnenin listesi. GitHub Actions haftada iki kez tools/ekran_koruyucu.py ile
  * yeni, rastgele bir seçki hazırlar (veri/ekran-koruyucu.json); TV günde bir indirir, dosyada saklar.
  */
 object Photos {
