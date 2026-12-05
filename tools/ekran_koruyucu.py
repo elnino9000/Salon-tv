@@ -107,6 +107,9 @@ def film_images(m: dict, turkish: bool) -> list:
             include_image_language=f"tr,en,{m.get('original_language', 'en')},null")
     if not d:
         return []
+    # Animasyon / çizgi film alınmaz (TMDB tür kodu 16)
+    if any(g.get("id") == 16 for g in d.get("genres", [])):
+        return []
     imgs = d.get("images", {})
     tr_title = d.get("title") or m.get("title") or ""
     orig = d.get("original_title") or ""
